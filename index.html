@@ -151,7 +151,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .bar i.neg{background:var(--red)}
 .setup label{display:block;margin-top:10px;font-size:14px;color:var(--soft)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;max-width:92vw}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+/* host big screen: a leaderboard for a projector or TV */
+.stage{background:#163a20;color:#f3f6ec;min-height:calc(100vh - 90px);padding:clamp(16px,3vw,40px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.stage[hidden]{display:none}
+.stage h2{font-size:clamp(30px,3.6vw,52px)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin:18px 0 22px}
+.pod{background:#ffffff14;border-radius:16px 16px 6px 6px;padding:16px 12px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.pod.p1{min-height:clamp(220px,30vh,330px);background:#e0a52633;border:2px solid var(--gold)}
+.pod.p2{min-height:clamp(180px,24vh,270px)}
+.pod.p3{min-height:clamp(150px,20vh,220px)}
+.medal{width:clamp(48px,5vw,72px);height:clamp(48px,5vw,72px);border-radius:50%;display:grid;place-items:center;margin:0 auto;font:700 clamp(24px,2.6vw,36px) "Zilla Slab",serif;color:#1a1a1a}
+.p1 .medal{background:var(--gold)}.p2 .medal{background:#c9d0d4}.p3 .medal{background:#c98a4b}
+.pod .nm{font:700 clamp(20px,2.2vw,32px) "Zilla Slab",serif;overflow-wrap:anywhere}
+.pod .cash{font:700 clamp(24px,2.8vw,42px) "Zilla Slab",serif;color:var(--gold);white-space:nowrap}
+.pod .chg,.lb .chg{font-size:clamp(14px,1.2vw,18px);opacity:.85;white-space:nowrap}
+.lb{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lb li{display:grid;grid-template-columns:3ch minmax(0,1fr) auto auto;gap:14px;align-items:center;background:#ffffff0f;border-radius:10px;padding:10px 16px;font-size:clamp(17px,1.6vw,24px)}
+.lb .pl{font-weight:600;opacity:.7}
+.lb .cash{font-weight:600;white-space:nowrap}
+.st-ok{color:#9be29f;font-size:15px;white-space:nowrap}.st-wait{opacity:.6;font-size:15px;white-space:nowrap}
+.panel{background:#ffffff12;border-radius:16px;padding:18px;display:grid;gap:12px}
+.panel .code{font-size:clamp(40px,5vw,72px);color:var(--gold)}
+.panel .lbl{color:#f3f6ecbb}
+.panel .joinlink code{background:#0003;border-color:#ffffff33;color:#f3f6ec}
+.panel .ghost{background:transparent;color:#f3f6ec;border-color:#ffffff55}
+.panel .news{border-left:6px solid var(--gold);padding-left:12px}
+.panel .news p{margin:2px 0;opacity:.9}
+.panel .wx{margin:0}
+.stage .warn{color:#ffb4a6}
+.empty-lb{background:#ffffff0f;border-radius:16px;padding:40px 20px;text-align:center;font-size:clamp(18px,1.8vw,26px)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.map{gap:5px;padding:5px}.field .cap{font-size:12px;left:3px;right:3px;bottom:3px;padding:2px 4px}.field .cap span{display:none}.stats{margin-left:0}.rt{font-size:13px}.rt th,.rt td{padding:5px 4px}.code{font-size:32px}}
 </style>
 </head>
@@ -161,33 +190,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   <div class="stats">
     <div class="stat" id="gameStat"></div>
     <div class="stat"><small id="yearLbl">Year</small><div class="dots" id="dots"></div></div>
-    <div class="stat"><small>Cash</small><b class="money" id="cashTop"></b></div>
-    <div class="stat"><small>Bank loan due after Year 5</small><b>$22,000</b></div>
+    <div class="stat" id="cashStat"><small>Cash</small><b class="money" id="cashTop"></b></div>
+    <div class="stat"><small id="loanLbl">Bank loan due after the last year</small><b>$22,000</b></div>
     <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
+    <button class="tbtn" id="addYearsBtn">+3 years</button>
+    <button class="tbtn" id="endBtn">End game early</button>
     <button class="tbtn" id="menuBtn">Menu</button>
   </div>
 </header>
+<section class="stage" id="stage" hidden></section>
 <nav class="tabs" id="tabs" aria-label="Farms"></nav>
-<main class="main">
+<main class="main" id="board">
   <section>
     <div class="map" id="map" aria-label="Your fields"></div>
     <div class="yard" id="yard"></div>
     <p class="note" id="sample"></p>
   </section>
   <aside class="side">
-    <div class="card hostc" id="hostCard"></div>
     <div class="card news" id="news"></div>
     <div class="card" id="editor"></div>
     <div class="card" id="ledger"></div>
   </aside>
 </main>
-<section class="rules">
+<section class="rules" id="rules">
   <div class="in">
     <h2>How to play</h2>
     <div>
       <h3>Your family farm</h3>
       <ul>
-        <li>The bank lends you <b>$20,000</b>. After Year 5 you pay back <b>$22,000</b> (loan plus interest).</li>
+        <li>The bank lends you <b>$20,000</b>. After the last year you pay back <b>$22,000</b> (loan plus interest).</li>
+        <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
         <li>You own <b>3 fields</b>. Rent more for <b>$800 a field</b> each year, as many as you can afford.</li>
         <li>One crop per field. Or make it a pasture: up to <b>3 cattle</b>, no crops.</li>
         <li>Laying hens live in the hen house and need no field.</li>
@@ -205,7 +237,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       </ol>
       <h3 style="margin-top:16px">Playing online</h3>
       <ul>
-        <li>The <b>host</b> starts a game and shares the code. Everyone joins on their own phone or computer.</li>
+        <li>The <b>host</b> starts a game and puts the leaderboard on a big screen. Everyone joins with the code on their own phone or computer.</li>
         <li>Players plan their farm and press <b>I'm done planning</b>. Only the host can harvest and start the next year.</li>
         <li>Games are saved online, so you can stop and pick up again another day on the same device.</li>
       </ul>
@@ -236,7 +268,7 @@ const P={
  wheat:{n:'Wheat',c:1000,t:'dry'},barley:{n:'Barley',c:800,t:'dry'},sun:{n:'Sunflowers',c:1200,t:'dry'},canola:{n:'Canola',c:1400,t:'dry'},
  potato:{n:'Potatoes',c:2500,t:'wet'},corn:{n:'Sweet corn',c:2000,t:'wet'},hay:{n:'Hay',c:1500,t:'wet'},
  beef:{n:'Beef cattle',c:1200,t:'herd'},dairy:{n:'Dairy cows',c:1000,t:'herd'},hens:{n:'Laying hens',c:500,t:'coop'}};
-const RENT=800,WELL=1500,BARN=4000,INS=300,LIVING=4000,LOAN=20000,PAYBACK=22000,YEARS=5,MAXF=9,MAXH=8,HERD=3;
+const RENT=800,WELL=1500,BARN=4000,INS=300,LIVING=4000,LOAN=20000,PAYBACK=22000,BASEYEARS=10,ADDYEARS=3,MAXF=9,MAXH=8,HERD=3;
 const WX=[
  {t:'Gentle year',d:'Rain when you want it, sun when you need it.',m:[3,3,3,3,3,3,3,3,3,2]},
  {t:'Flash drought',d:'Six weeks without a cloud. Deep-rooted sunflowers shrug it off and wells keep irrigated fields alive.',m:[0,1,2,0,2,2,2,1,1,2]},
@@ -324,13 +356,15 @@ function harvestFarm(f,w,mi,year){
 let S=null;
 const U={active:0,sel:0,modal:'landing',err:'',busy:false,setupN:2,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
 const isOnline=()=>S&&S.mode==='online';
+const Y=()=>(S&&S.years)||BASEYEARS;
+const bigScreen=()=>isOnline()&&S.host;
 const meFarm=()=>isOnline()?S.farms.find(f=>f.id===S.me):null;
 const viewFarm=()=>S.farms[U.active]||null;
 const canEdit=f=>!!f&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
 
 function newLocal(names,math){
   const s={mode:'local',farms:names.map((n,i)=>({id:String(i),name:n,cash:LOAN,wells:0,barn:false,fields:emptyFields(),hens:0,hist:[],res:null,last:null,ready:false})),
-    year:1,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:-1,phase:'plan',math:!!math,sample:false};
+    year:1,years:BASEYEARS,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:-1,phase:'plan',math:!!math,sample:false};
   s.market=s.mDeck.pop();return s;
 }
 function sample(){
@@ -371,7 +405,7 @@ function fromSnap(code,me,v){
       hist:toArr(s.hist),res:s.res?{...s.res,lines:toArr(s.res.lines),other:toArr(s.res.other),extra:s.res.extra||0,note:s.res.note||''}:null,
       last:s.last?{fields:normFields(s.last.fields),hens:s.last.hens||0}:null,joined:s.joined||0}})
     .sort((a,b)=>a.joined-b.joined||a.name.localeCompare(b.name));
-  return{mode:'online',code,me,host:m.host===me,year:m.year,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,farms};
+  return{mode:'online',code,me,host:m.host===me,year:m.year,years:m.years||BASEYEARS,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,farms};
 }
 async function openGame(code){
   U.busy=true;U.err='';renderModal();
@@ -397,15 +431,14 @@ async function openGame(code){
     },fbErr);
   }catch(e){fbErr(e)}
 }
-async function hostGame(farmName,math){
+async function hostGame(math){
   U.busy=true;U.err='';renderModal();
   try{
     const me=await authP;let code=newCode();
     for(let i=0;i<5&&(await db.ref('games/'+code+'/meta').get()).exists();i++)code=newCode();
     const wDeck=deck(WX.length),mDeck=deck(MK.length),market=mDeck.pop();
-    await db.ref('games/'+code+'/meta').set({host:me,created:firebase.database.ServerValue.TIMESTAMP,year:1,phase:'plan',market,weather:-1,wDeck,mDeck,math:!!math});
-    if(farmName)await joinWrite(code,me,farmName);
-    rememberGame(code,'host',farmName);
+    await db.ref('games/'+code+'/meta').set({host:me,created:firebase.database.ServerValue.TIMESTAMP,year:1,years:BASEYEARS,phase:'plan',market,weather:-1,wDeck,mDeck,math:!!math});
+    rememberGame(code,'host','');
     await openGame(code);
   }catch(e){fbErr(e)}
 }
@@ -453,7 +486,7 @@ function harvest(){
   db.ref('games/'+S.code).update(up).catch(fbErr);
 }
 function nextYear(){
-  const done=S.year>=YEARS;
+  const done=S.year>=Y();
   let mDeck=S.mDeck.slice();if(!mDeck.length)mDeck=deck(MK.length);
   const market=mDeck.pop();
   if(!isOnline()){
@@ -469,6 +502,17 @@ function nextYear(){
     up[`farms/${f.id}/plan`]={name:f.name,fields:emptyFields(),hens:0,ready:false};
   }
   db.ref('games/'+S.code).update(up).catch(fbErr);
+}
+/* host controls: add 3 more years, or finish the game now (everyone pays back the bank) */
+function addYears(){
+  const n=Y()+ADDYEARS;
+  if(isOnline()){db.ref(gpath('meta','years')).set(n).catch(fbErr);if(S.phase==='final')db.ref(gpath('meta','phase')).set(S.weather>=0?'results':'plan').catch(fbErr);toast(`The game now runs ${n} years.`);return}
+  S.years=n;if(S.phase==='final')S.phase=S.weather>=0?'results':'plan';saveLocal();render();toast(`The game now runs ${n} years.`);
+}
+function endGame(){
+  U.confirmEnd=false;
+  if(isOnline()){db.ref(gpath('meta','phase')).set('final').catch(fbErr);return}
+  S.phase='final';saveLocal();render();
 }
 
 /* ---------- field drawings, seen from above ---------- */
@@ -502,16 +546,27 @@ const henIco=`<svg viewBox="0 0 34 34"><ellipse cx="16" cy="20" rx="10" ry="8" f
 function renderTop(){
   const f=viewFarm();
   $('farmName').textContent=f?f.name:(isOnline()&&S.host?'Hosting':'');
-  $('yearLbl').textContent=`Year ${S.year} of ${YEARS}`;
-  $('dots').innerHTML=Array.from({length:YEARS},(_,i)=>`<i class="${i+1<S.year||S.phase==='final'?'on':i+1===S.year?'now':''}"></i>`).join('');
+  $('yearLbl').textContent=`Year ${S.year} of ${Y()}`;
+  $('dots').innerHTML=Array.from({length:Y()},(_,i)=>`<i class="${i+1<S.year||S.phase==='final'?'on':i+1===S.year?'now':''}"></i>`).join('');
   $('cashTop').textContent=f?money(f.cash):'–';
+  $('cashStat').hidden=bigScreen();
+  $('loanLbl').textContent=`Bank loan due after Year ${Y()}`;
   $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span>`:'';
+  if(bigScreen())$('farmName').textContent='Host screen';
   const mb=$('mathBtn');mb.hidden=isOnline()&&!S.host;mb.setAttribute('aria-pressed',S.math);
+  const ctl=bigScreen()||(!isOnline()&&!S.sample);
+  $('addYearsBtn').hidden=!ctl;
+  $('endBtn').hidden=!ctl||S.phase==='final';
+  $('endBtn').textContent=U.confirmEnd?'Sure? End the game now':'End game early';
+  $('endBtn').setAttribute('aria-pressed',!!U.confirmEnd);
 }
 function render(){
   if(!S)return;
   const ae=document.activeElement,keep=ae&&ae.id&&ae.tagName==='INPUT'&&ae.type==='text'?{id:ae.id,v:ae.value,s:ae.selectionStart}:null;
   renderTop();
+  const big=bigScreen();
+  $('stage').hidden=!big;$('board').hidden=big;$('tabs').hidden=big;$('rules').hidden=big;
+  if(big){renderStage();renderModal();if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus()}}return}
   const f=viewFarm(),ed=canEdit(f),on=isOnline();
   const showTabs=S.farms.length>1&&(!on||S.host);
   $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
@@ -553,27 +608,42 @@ function render(){
   }
   const m=MK[S.market];
   $('news').innerHTML=`<p class="lbl">Market news for Year ${S.year}</p><h2>${m.t}</h2><p>${m.d}</p><p class="fx">${m.fx}</p>${S.year>1?`<p class="note">Living costs of ${money(LIVING)} were paid this spring.</p>`:''}`;
-  renderHost();
   $('prices').innerHTML=[['Dryland crops (per field)',['wheat','barley','sun','canola']],['Irrigated crops (per field)',['potato','corn','hay']],['Animals',['beef','dairy','hens']]].map(([h,ks])=>`<tr><th colspan="2">${h}</th></tr>`+ks.map(k=>`<tr><td>${P[k].n}${k==='hens'?' (flock)':P[k].t==='herd'?' (head)':''}</td><td>${money(P[k].c)}</td></tr>`).join('')).join('')
     +`<tr><th colspan="2">Farm costs</th></tr><tr><td>Rent a field (per year)</td><td>${money(RENT)}</td></tr><tr><td>Well (keep forever)</td><td>${money(WELL)}</td></tr><tr><td>Milk barn (once)</td><td>${money(BARN)}</td></tr><tr><td>Crop insurance (per field)</td><td>${money(INS)}</td></tr><tr><td>Living costs from Year 2</td><td>${money(LIVING)}</td></tr>`;
   renderModal();
   if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus();try{e.setSelectionRange(keep.s,keep.s)}catch(_){}}}
 }
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
-function renderHost(){
-  const el=$('hostCard');
-  if(!isOnline()||!S.host){el.innerHTML='';return}
-  const n=S.farms.length,ready=S.farms.filter(f=>f.ready).length;
-  let btn='';
-  if(S.phase==='plan')btn=U.confirmHarvest&&ready<n?`<p class="warn">${n-ready} farm${n-ready>1?'s are':' is'} still planning. Harvest anyway?</p><div class="row"><button class="big" id="harvestBtn">Yes, harvest Year ${S.year}</button><button class="ghost" id="cancelHarvest">Wait</button></div>`
-    :`<div class="row"><button class="big" id="harvestBtn" ${n?'':'disabled'}>Harvest Year ${S.year}</button></div>`;
-  else if(S.phase==='results')btn=`<div class="row"><button class="big" id="nextBtn">${S.year>=YEARS?'Pay back the bank and finish':`Start Year ${S.year+1}`}</button></div>`;
-  else btn='<p class="note">The game is over. Final results are on screen.</p>';
-  el.innerHTML=`<p class="lbl">You're the host. Players join with this code:</p><div class="code">${esc(S.code)}</div>`
-    +`<div class="joinlink"><code id="jl">${esc(joinLink())}</code><button class="ghost" id="copyBtn">Copy link</button></div>`
-    +`<h3>Farms (${n})${S.phase==='plan'?` · ${ready} done`:''}</h3>`
-    +(n?`<ul class="roster">${S.farms.map(f=>`<li><span>${esc(f.name)}${f.id===S.me?' (you)':''}</span>${S.phase==='plan'?(f.ready?'<span class="ok">Done ✓</span>':'<span class="wait">Planning…</span>'):`<span>${money(f.cash)}</span>`}</li>`).join('')}</ul>`:'<p class="note">Nobody has joined yet.</p>')
-    +btn;
+/* the host's big screen: leaderboard on the left, code + this year's cards + controls on the right */
+function renderStage(){
+  const fin=S.phase==='final',val=f=>fin?f.cash-PAYBACK:f.cash;
+  const fs=[...S.farms].sort((a,b)=>val(b)-val(a));
+  const n=fs.length,ready=fs.filter(f=>f.ready).length;
+  const chg=f=>{if(S.phase!=='results'||!f.res)return '';const d=f.res.after-f.res.before;return `<span class="chg">${d>=0?'▲ +':'▼ '}${money(d)} this year</span>`};
+  const status=f=>S.phase==='plan'?(f.ready?'<span class="st-ok">Done ✓</span>':'<span class="st-wait">Planning…</span>'):chg(f);
+  const pod=(f,place)=>f?`<div class="pod p${place}"><div class="medal">${place}</div><div class="nm">${esc(f.name)}</div><div class="cash">${money(val(f))}</div>${status(f)}</div>`:`<div class="pod p${place}" style="opacity:.35"><div class="medal">${place}</div><div class="nm">–</div></div>`;
+  const title=fin?(n&&val(fs[0])>=0?`${esc(fs[0].name)} wins!`:'Game over'):S.phase==='results'?`Standings after Year ${S.year}`:`Year ${S.year} of ${Y()}: leaderboard`;
+  const left=`<div><h2>${title}</h2>${fin?`<p>Every farm paid the bank ${money(PAYBACK)}. This is what's left.</p>`:''}
+    ${n?`<div class="podium">${pod(fs[1],2)}${pod(fs[0],1)}${pod(fs[2],3)}</div>
+      ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}`
+      :`<div class="empty-lb" style="margin-top:18px">Waiting for farms to join…<br>Players go to <b>${esc(location.host+location.pathname)}</b> and enter <b>${esc(S.code)}</b></div>`}</div>`;
+  const m=MK[S.market];
+  const news=`<div class="news"><p class="lbl">Wild card for Year ${S.year}</p><h3>${m.t}</h3><p>${m.d}</p><p><b>${m.fx}</b></p></div>`;
+  let mid='',btn='';
+  if(S.phase==='plan'){
+    mid=news+`<p>${ready} of ${n} farm${n===1?'':'s'} done planning.</p>`;
+    btn=U.confirmHarvest&&ready<n?`<p class="warn">${n-ready} farm${n-ready>1?'s are':' is'} still planning. Harvest anyway?</p><div class="row"><button class="big" id="harvestBtn">Yes, harvest Year ${S.year}</button><button class="ghost" id="cancelHarvest">Wait</button></div>`
+      :`<button class="big" id="harvestBtn" ${n?'':'disabled'}>Harvest Year ${S.year}</button>`;
+  }else if(S.phase==='results'){
+    const w=WX[S.weather];
+    mid=`<div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card, Year ${S.year}</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>`+news;
+    btn=`<button class="big" id="nextBtn">${S.year>=Y()?'Pay back the bank and finish':`Start Year ${S.year+1}`}</button>`;
+  }else{
+    mid=`<p>The game ended after Year ${S.year}. Press <b>+3 years</b> at the top to keep playing.</p>`;
+    btn=`<button class="big" id="menuBtn2">Back to the menu</button>`;
+  }
+  $('stage').innerHTML=left+`<div class="panel"><p class="lbl">Join at ${esc(location.host+location.pathname)} with code</p><div class="code">${esc(S.code)}</div>
+    <div class="joinlink"><code id="jl">${esc(joinLink())}</code><button class="ghost" id="copyBtn">Copy link</button></div>${mid}${btn}</div>`;
 }
 function resultsTable(f,show,m){
   const r=f.res;if(!r)return `<p class="note">${esc(f.name)} joined after this harvest.</p>`;
@@ -605,7 +675,7 @@ function landingHTML(){
   return `<h2 id="mh">That Farm Game</h2><p class="note">by @chappywashere · Five years, one bank loan, and whatever the weather brings.</p>
     ${cont.length?`<h3 style="margin-top:16px">Pick up where you left off</h3><div class="cont">${cont.join('')}</div>`:''}
     <div class="menu">
-      <button class="mcard" id="goHost" ${fbReady?'':'disabled'}><b>Host a game</b><span>Get a code to share. Everyone plays on their own device, and you run the years.</span></button>
+      <button class="mcard" id="goHost" ${fbReady?'':'disabled'}><b>Host a game</b><span>Show the leaderboard on a big screen. Players join with a code on their own devices, and you run the years.</span></button>
       <button class="mcard" id="goJoin" ${fbReady?'':'disabled'}><b>Join a game</b><span>Got a code from your host? Enter it here.</span></button>
       <button class="mcard" id="goLocal"><b>Play on this device</b><span>1 to 4 farms take turns on one screen. No internet needed.</span></button>
     </div>
@@ -617,8 +687,8 @@ function renderModal(){
   const el=$('modal');let h='';
   const wrap=x=>`<div class="veil"><div class="modal setup" role="dialog" aria-modal="true" aria-labelledby="mh">${x}</div></div>`;
   if(U.modal==='landing')h=wrap(landingHTML());
-  else if(U.modal==='host')h=wrap(`<h2 id="mh">Host a game</h2><p>You'll get a code to share. Players plan on their own devices. Only you can harvest and move to the next year.</p>
-    <label for="hostName">Your farm name, if you want to play too (leave blank to just host)</label><input type="text" id="hostName" maxlength="30" placeholder="e.g. Red Rock Ranch">
+  else if(U.modal==='host')h=wrap(`<h2 id="mh">Host a game</h2><p>Your screen becomes the big leaderboard: put it on a projector or TV. Players join with a code on their own devices. You run the years: harvest when you're ready, then start the next one.</p>
+    <p class="note">The game runs ${BASEYEARS} years. You can end it early or add ${ADDYEARS} more years at a time.</p>
     <label class="check" style="color:var(--ink)"><input type="checkbox" id="hostMath"> Do the math: players work out their own income</label>
     ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}
     <div class="row"><button class="big" id="createBtn" ${U.busy?'disabled':''}>${U.busy?'Creating…':'Create game'}</button></div><button class="lnk" id="backBtn">Back</button>`);
@@ -633,22 +703,22 @@ function renderModal(){
       ${Array.from({length:n},(_,i)=>`<label for="fn${i}">Farm ${i+1} name</label><input type="text" id="fn${i}" maxlength="30" value="${esc(U.names[i]||['Cedar Creek Farm','Red Rock Ranch','Twin Oaks Farm','Sandhill Acres'][i])}">`).join('')}
       <label class="check" style="color:var(--ink)"><input type="checkbox" id="mathSet"> Do the math: teams work out their own income</label>
       <div class="row"><button class="big" id="startBtn">Start Year 1</button></div><button class="lnk" id="backBtn">Back</button>`);}
-  else if(S&&S.phase==='results'&&U.hideRes!==`${S.code||'L'}-${S.year}`){
+  else if(S&&!bigScreen()&&S.phase==='results'&&U.hideRes!==`${S.code||'L'}-${S.year}`){
     const w=WX[S.weather],m=MK[S.market],on=isOnline();
     const list=on&&!S.host?S.farms.filter(f=>f.id===S.me):S.farms;
     let foot;
-    if(!on||S.host)foot=`<div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=YEARS?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>${on?'<button class="lnk" id="hideRes">Look at the farms first</button>':''}`;
-    else foot=`<p class="note" style="margin-top:18px">Waiting for the host to ${S.year>=YEARS?'finish the game':`start Year ${S.year+1}`}.</p><button class="ghost" id="hideRes">Back to my farm</button>`;
+    if(!on||S.host)foot=`<div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=Y()?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>${on?'<button class="lnk" id="hideRes">Look at the farms first</button>':''}`;
+    else foot=`<p class="note" style="margin-top:18px">Waiting for the host to ${S.year>=Y()?'finish the game':`start Year ${S.year+1}`}.</p><button class="ghost" id="hideRes">Back to my farm</button>`;
     h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>
       <div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>
       <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
       ${list.map(f=>farmResult(f,f.id)).join('')}${on&&!S.host?standings():''}${foot}`);
-  }else if(S&&S.phase==='final'&&U.hideRes!==`${S.code||'L'}-final`){
+  }else if(S&&!bigScreen()&&S.phase==='final'&&U.hideRes!==`${S.code||'L'}-final`){
     const fs=[...S.farms].map(f=>({...f,final:f.cash-PAYBACK})).sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final)));
     h=wrap(`<h2 id="mh">${fs.length&&fs[0].final>=0?esc(fs[0].name)+' wins':'A hard five years'}</h2>
       <p>Each farm paid the bank ${money(PAYBACK)}. Here is what's left.</p>
       <div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
-      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:YEARS},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:YEARS},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
+      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:Y()},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:Y()},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
       <h3 style="margin-top:20px">Think it over</h3>
       <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>Market news came before planting. How did it change what you grew?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
       <div class="row"><button class="big" id="menuBtn2">Back to the menu</button><button class="ghost" id="hideFinal">Look at the farms</button></div>`);
@@ -682,9 +752,11 @@ document.addEventListener('click',e=>{
     case 'harvestBtn':{
       if(!isOnline()){const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
       const notReady=S.farms.filter(x=>!x.ready).length;
-      if(notReady&&!U.confirmHarvest){U.confirmHarvest=true;renderHost();break}
+      if(notReady&&!U.confirmHarvest){U.confirmHarvest=true;render();break}
       harvest();break}
-    case 'cancelHarvest':U.confirmHarvest=false;renderHost();break;
+    case 'cancelHarvest':U.confirmHarvest=false;render();break;
+    case 'addYearsBtn':U.confirmEnd=false;addYears();break;
+    case 'endBtn':if(!U.confirmEnd){U.confirmEnd=true;renderTop();setTimeout(()=>{if(U.confirmEnd){U.confirmEnd=false;renderTop()}},5000)}else endGame();break;
     case 'nextBtn':nextYear();break;
     case 'hideRes':U.hideRes=`${S.code||'L'}-${S.year}`;renderModal();break;
     case 'hideFinal':U.hideRes=`${S.code||'L'}-final`;renderModal();break;
@@ -696,7 +768,7 @@ document.addEventListener('click',e=>{
     case 'goJoin':U.modal='join';U.err='';renderModal();break;
     case 'goLocal':U.modal='local';U.err='';renderModal();break;
     case 'backBtn':goMenu();break;
-    case 'createBtn':hostGame($('hostName').value.trim().slice(0,30),$('hostMath').checked);break;
+    case 'createBtn':hostGame($('hostMath').checked);break;
     case 'joinBtn':{const c=$('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),n=$('joinName').value.trim().slice(0,30);
       U.joinCode=c;if(c.length!==5){U.err='Game codes have 5 letters and numbers.';renderModal();break}
       if(!n){U.err='Give your farm a name.';renderModal();break}
@@ -707,7 +779,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinName')$('joinBtn')?.click();if(e.key==='Enter'&&e.target.id==='hostName')$('createBtn')?.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinName')$('joinBtn')?.click()});
 
 /* ---------- start ---------- */
 S=sample();
