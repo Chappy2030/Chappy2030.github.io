@@ -714,11 +714,11 @@ function renderModal(){
       <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
       ${list.map(f=>farmResult(f,f.id)).join('')}${on&&!S.host?standings():''}${foot}`);
   }else if(S&&!bigScreen()&&S.phase==='final'&&U.hideRes!==`${S.code||'L'}-final`){
-    const fs=[...S.farms].map(f=>({...f,final:f.cash-PAYBACK})).sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final)));
-    h=wrap(`<h2 id="mh">${fs.length&&fs[0].final>=0?esc(fs[0].name)+' wins':'A hard five years'}</h2>
+    const fs=[...S.farms].map(f=>({...f,final:f.cash-PAYBACK})).sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final))),P=Math.max(0,...fs.flatMap(f=>(f.hist||[]).map(x=>x.year)));
+    h=wrap(`<h2 id="mh">${fs.length&&fs[0].final>=0?esc(fs[0].name)+' wins':'A hard run for every farm'}</h2>
       <p>Each farm paid the bank ${money(PAYBACK)}. Here is what's left.</p>
       <div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
-      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:Y()},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:Y()},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
+      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:P},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:P},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
       <h3 style="margin-top:20px">Think it over</h3>
       <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>Market news came before planting. How did it change what you grew?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
       <div class="row"><button class="big" id="menuBtn2">Back to the menu</button><button class="ghost" id="hideFinal">Look at the farms</button></div>`);
