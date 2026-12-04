@@ -35,11 +35,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .dots i.now{background:#f3f6ec}
 .tbtn{background:transparent;border:1.5px solid #f3f6ec88;border-radius:8px;padding:8px 12px;min-height:44px;font-size:14px;color:#f3f6ec}
 .tbtn[aria-pressed=true]{background:var(--gold);color:#1a1a1a;border-color:var(--gold)}
+.pill{display:inline-block;background:#ffffff22;border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.pill.off{background:var(--red)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(4vw,16px) 0}
 .tab{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;min-height:44px}
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding:16px max(4vw,16px) 28px;max-width:1280px;margin:0 auto}
 .map{background:var(--road);padding:8px;border-radius:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.map.empty{display:block;padding:40px 20px;text-align:center;color:#fff;font-size:18px}
 .field{position:relative;border:0;padding:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:#7a5236;box-shadow:inset 0 0 0 1px #0003}
 .field svg{display:block;width:100%;height:100%}
 .field.sel{outline:4px solid var(--gold);outline-offset:-4px}
@@ -62,9 +65,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px}
 .card h2{font-size:24px;margin-bottom:4px}
 .card h3{font-size:19px;margin-bottom:6px}
+.card:empty{display:none}
 .news{border-left:6px solid var(--gold)}
 .news p{margin:4px 0 0;color:var(--soft)}
 .news .fx{color:var(--ink);font-weight:600}
+.hostc{border-left:6px solid var(--red)}
+.code{font:700 40px "Zilla Slab",serif;letter-spacing:.08em;white-space:nowrap}
+.joinlink{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px}
+.joinlink code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-wrap:anywhere}
+.roster{list-style:none;margin:8px 0;padding:0}
+.roster li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.roster .ok{color:#2f7d32;font-weight:600;white-space:nowrap}
+.roster .wait{color:var(--soft);white-space:nowrap}
 .lbl{font-size:13px;color:var(--soft);margin:0 0 2px}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:10px 0}
 .opt{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;text-align:left;min-height:52px;line-height:1.25}
@@ -85,8 +97,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .left.neg{color:var(--red)}
 .big{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:14px;font:700 22px "Zilla Slab",serif;min-height:56px}
 .big:hover{filter:brightness(1.08)}
+.big.done{background:#2f7d32}
+.big:disabled{opacity:.5;cursor:not-allowed}
 .ghost{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
 .note{font-size:14px;color:var(--soft);margin:6px 0 0}
+.warn{color:var(--red);font-weight:600}
 .rules{background:var(--green);color:#eef2e8;padding:clamp(28px,4vw,56px) max(4vw,16px)}
 .rules .in{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
 .rules h2{font-size:30px;grid-column:1/-1}
@@ -100,6 +115,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .veil{position:fixed;inset:0;background:#0b120acc;display:grid;place-items:start center;overflow-y:auto;padding:24px 12px;z-index:9}
 .modal{background:var(--bg);color:var(--ink);border-radius:16px;max-width:880px;width:100%;padding:clamp(16px,3vw,28px)}
 .modal h2{font-size:clamp(28px,4vw,40px)}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.mcard{border:1.5px solid var(--line);background:var(--panel);border-radius:14px;padding:16px;text-align:left;min-height:120px}
+.mcard b{display:block;font:700 22px "Zilla Slab",serif;margin-bottom:4px}
+.mcard span{color:var(--soft);font-size:15px}
+.mcard:hover:not(:disabled){border-color:var(--green)}
+.mcard:disabled{opacity:.5;cursor:not-allowed}
+.cont{display:grid;gap:8px;margin:10px 0}
+.cont button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;min-height:48px}
+.cont small{color:var(--soft)}
 .wx{background:linear-gradient(160deg,#2f5f8f,#1b3550);color:#fff;border-radius:14px;padding:18px;margin:14px 0;animation:flip .6s ease-out}
 @keyframes flip{from{transform:rotateX(70deg);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.wx{animation:none}}
@@ -117,27 +141,30 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .rt tr.tot td{font-weight:700;border-bottom:0}
 .pos{color:#2f7d32}.negc{color:var(--red)}
 .mathbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--panel);padding:10px;border-radius:10px}
-.mathbox input{font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;width:12em;background:var(--bg);color:var(--ink)}
+.mathbox input,.setup input[type=text]{font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.mathbox input{width:12em}
+.setup input[type=text]{width:100%}
+.setup input.codein{text-transform:uppercase;letter-spacing:.15em;font:700 24px "Zilla Slab",serif;max-width:10em}
 .board{display:grid;gap:8px;margin:14px 0}
 .bar{display:grid;grid-template-columns:minmax(7em,12em) minmax(0,1fr) auto;gap:10px;align-items:center}
 .bar i{display:block;height:22px;background:var(--gold);border-radius:4px}
 .bar i.neg{background:var(--red)}
 .setup label{display:block;margin-top:10px;font-size:14px;color:var(--soft)}
-.setup input[type=text]{font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;width:100%;background:var(--bg);color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;max-width:92vw}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.map{gap:5px;padding:5px}.field .cap{font-size:12px;left:3px;right:3px;bottom:3px;padding:2px 4px}.field .cap span{display:none}.stats{margin-left:0}.rt{font-size:13px}.rt th,.rt td{padding:5px 4px}}
+@media(max-width:600px){.map{gap:5px;padding:5px}.field .cap{font-size:12px;left:3px;right:3px;bottom:3px;padding:2px 4px}.field .cap span{display:none}.stats{margin-left:0}.rt{font-size:13px}.rt th,.rt td{padding:5px 4px}.code{font-size:32px}}
 </style>
 </head>
 <body>
 <header class="top">
   <div><h1>That Farm Game</h1><div class="farm">by @chappywashere · <span id="farmName"></span></div></div>
   <div class="stats">
+    <div class="stat" id="gameStat"></div>
     <div class="stat"><small id="yearLbl">Year</small><div class="dots" id="dots"></div></div>
     <div class="stat"><small>Cash</small><b class="money" id="cashTop"></b></div>
     <div class="stat"><small>Bank loan due after Year 5</small><b>$22,000</b></div>
     <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
-    <button class="tbtn" id="newBtn">New game</button>
+    <button class="tbtn" id="menuBtn">Menu</button>
   </div>
 </header>
 <nav class="tabs" id="tabs" aria-label="Farms"></nav>
@@ -148,6 +175,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <p class="note" id="sample"></p>
   </section>
   <aside class="side">
+    <div class="card hostc" id="hostCard"></div>
     <div class="card news" id="news"></div>
     <div class="card" id="editor"></div>
     <div class="card" id="ledger"></div>
@@ -175,23 +203,34 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li><b>Harvest:</b> a weather card is drawn. Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news.</li>
         <li>Your cash carries into next year. Most cash after the loan is repaid wins.</li>
       </ol>
-      <h3 style="margin-top:16px">New tools</h3>
+      <h3 style="margin-top:16px">Playing online</h3>
       <ul>
-        <li><b>Wells</b> ($1,500) are needed for irrigated crops: one per irrigated field. You keep them forever.</li>
-        <li><b>Milk barn</b> ($4,000, once) is needed for dairy cows.</li>
-        <li><b>Crop insurance</b> ($300 a field) means that field's multiplier can't drop below ×1.</li>
-        <li><b>Do the math</b> mode hides each farm's income until the team works it out.</li>
+        <li>The <b>host</b> starts a game and shares the code. Everyone joins on their own phone or computer.</li>
+        <li>Players plan their farm and press <b>I'm done planning</b>. Only the host can harvest and start the next year.</li>
+        <li>Games are saved online, so you can stop and pick up again another day on the same device.</li>
       </ul>
     </div>
     <div>
       <h3>Prices</h3>
       <table class="price" id="prices"></table>
+      <h3 style="margin-top:16px">New tools</h3>
+      <ul>
+        <li><b>Wells</b> ($1,500) are needed for irrigated crops, one per irrigated field. You keep them forever.</li>
+        <li><b>Milk barn</b> ($4,000, once) is needed for dairy cows.</li>
+        <li><b>Crop insurance</b> ($300 a field) means that field's multiplier can't drop below ×1.</li>
+        <li><b>Do the math</b> mode hides each farm's income until the team works it out.</li>
+      </ul>
     </div>
   </div>
 </section>
 <div id="modal"></div>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 {
+/* ---------- rules data ---------- */
 const K=['wheat','barley','sun','canola','potato','corn','hay','beef','dairy','hens'];
 const P={
  wheat:{n:'Wheat',c:1000,t:'dry'},barley:{n:'Barley',c:800,t:'dry'},sun:{n:'Sunflowers',c:1200,t:'dry'},canola:{n:'Canola',c:1400,t:'dry'},
@@ -227,42 +266,30 @@ const MK=[
  {t:'Drought relief check',d:'The state sends every farm a little help.',fx:'Every farm gets $1,500',cash:()=>1500},
  {t:'Craft brewery boom',d:'Local breweries pay a premium for malting barley.',fx:'Barley +2 multiplier',mult:{barley:2}}];
 
+/* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>(v<0?'−$':'$')+Math.abs(Math.round(v)).toLocaleString('en-US');
+const clone=x=>JSON.parse(JSON.stringify(x));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const deck=n=>shuffle([...Array(n).keys()]);
+const toArr=x=>x?(Array.isArray(x)?x.filter(v=>v!=null):Object.keys(x).sort((a,b)=>a-b).map(k=>x[k])):[];
 const emptyFields=()=>[0,1,2].map(()=>({own:true,use:null,n:0,ins:false}));
-const newFarm=name=>({name,cash:LOAN,wells:0,barn:false,fields:emptyFields(),hens:0,hist:[],last:null,res:null,rev:false,tries:0});
+const normFields=x=>toArr(x).map(f=>({own:!!f.own,use:f.use||null,n:f.n||0,ins:!!f.ins}));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
 
-let S;
-function fresh(names,math){
-  const s={farms:names.map(newFarm),year:1,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:null,phase:'plan',active:0,sel:0,math:!!math,sample:false};
-  s.market=s.mDeck.pop();return s;
-}
-function sample(){
-  const s=fresh(['Cedar Creek Farm'],false);s.sample=true;
-  const f=s.farms[0];
-  f.fields[0]={own:true,use:'wheat',n:0,ins:false};
-  f.fields[1]={own:true,use:'sun',n:0,ins:true};
-  f.fields[2]={own:true,use:'beef',n:3,ins:false};
-  f.fields.push({own:false,use:'hay',n:0,ins:false});
-  f.hens=2;s.sel=1;
-  return s;
-}
-function save(){try{localStorage.setItem('prairie-ledger',JSON.stringify(S))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('prairie-ledger'));if(d&&d.farms&&d.farms.length)return d}catch(e){}return null}
-
+/* ---------- game engine (shared by local and online play) ---------- */
 function plan(f){
   const it=[];let irr=0,dairy=0,ins=0;
   for(const x of f.fields){
     if(!x.use)continue;const p=P[x.use];
     if(p.t==='wet')irr++;
     if(x.use==='dairy')dairy+=x.n;
-    if(p.t==='herd')it.push({l:`${p.n} ×${x.n}`,v:p.c*x.n,k:x.use,u:x.n});
-    else{it.push({l:p.n,v:p.c,k:x.use,u:1});if(x.ins)ins++}
+    if(p.t==='herd')it.push({l:`${p.n} ×${x.n}`,v:p.c*x.n,k:x.use});
+    else{it.push({l:p.n,v:p.c,k:x.use});if(x.ins)ins++}
   }
-  if(f.hens)it.push({l:`Laying hens ×${f.hens}`,v:f.hens*P.hens.c,k:'hens',u:f.hens});
+  if(f.hens)it.push({l:`Laying hens ×${f.hens}`,v:f.hens*P.hens.c,k:'hens'});
   const rented=f.fields.filter(x=>!x.own).length;
   if(rented)it.push({l:`Rent ×${rented}`,v:rented*RENT});
   const nw=Math.max(0,irr-f.wells);
@@ -272,15 +299,177 @@ function plan(f){
   if(ins)it.push({l:`Crop insurance ×${ins}`,v:ins*INS});
   return{it,total:it.reduce((a,b)=>a+b.v,0),nw,nb};
 }
-
-function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
-function tryChange(f,fn){
-  const before=JSON.stringify(f);fn();
-  if(plan(f).total>f.cash&&plan(f).total>plan(JSON.parse(before)).total){Object.assign(f,JSON.parse(before));toast('Not enough cash for that.');return false}
-  S.sample=false;return true;
+/* returns the farm's new money state after a harvest */
+function harvestFarm(f,w,mi,year){
+  const m=MK[mi];let g={fields:f.fields,hens:f.hens,wells:f.wells,barn:f.barn},note='';
+  let p=plan(g);
+  if(p.total>f.cash&&p.total>0){note='This plan cost more than the farm had, so nothing was planted.';g={fields:[],hens:0,wells:f.wells,barn:f.barn};p=plan(g)}
+  const mult=k=>{let v=WX[w].m[K.indexOf(k)]+((m.mult&&m.mult[k])||0);if(m.mult&&m.mult[k]&&P[k].t!=='herd')v=Math.max(0,v);return v};
+  const lines=[];
+  for(const x of g.fields){if(!x.use)continue;const q=P[x.use];let v=mult(x.use);
+    if(q.t!=='herd'&&x.ins&&v<1)v=1;
+    const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':''),cost:q.c*u,m:v,inc:q.c*u*v})}
+  if(g.hens){const v=mult('hens');lines.push({l:`Laying hens ×${g.hens}`,cost:g.hens*P.hens.c,m:v,inc:g.hens*P.hens.c*v})}
+  const extra=m.cash?m.cash(g):0;
+  const income=lines.reduce((a,b)=>a+b.inc,0)+extra;
+  const after=f.cash-p.total+income;
+  return{cash:after,wells:f.wells+p.nw,barn:f.barn||p.nb,
+    hist:[...f.hist.filter(h=>h.year!==year),{year,cash:after}],
+    res:{lines,extra,spent:p.total,income,before:f.cash,after,other:p.it.filter(i=>!i.k),note},
+    last:{fields:clone(f.fields),hens:f.hens}};
 }
 
-/* field drawings, seen from above */
+/* ---------- state ---------- */
+/* S: the game on screen. Local games live in localStorage; online games are rebuilt from Firebase. */
+let S=null;
+const U={active:0,sel:0,modal:'landing',err:'',busy:false,setupN:2,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
+const isOnline=()=>S&&S.mode==='online';
+const meFarm=()=>isOnline()?S.farms.find(f=>f.id===S.me):null;
+const viewFarm=()=>S.farms[U.active]||null;
+const canEdit=f=>!!f&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
+
+function newLocal(names,math){
+  const s={mode:'local',farms:names.map((n,i)=>({id:String(i),name:n,cash:LOAN,wells:0,barn:false,fields:emptyFields(),hens:0,hist:[],res:null,last:null,ready:false})),
+    year:1,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:-1,phase:'plan',math:!!math,sample:false};
+  s.market=s.mDeck.pop();return s;
+}
+function sample(){
+  const s=newLocal(['Cedar Creek Farm'],false);s.sample=true;
+  const f=s.farms[0];
+  f.fields[0].use='wheat';f.fields[1].use='sun';f.fields[1].ins=true;f.fields[2].use='beef';f.fields[2].n=3;
+  f.fields.push({own:false,use:'hay',n:0,ins:false});f.hens=2;U.sel=1;
+  return s;
+}
+const saveLocal=()=>{if(S&&S.mode==='local'&&!S.sample)store.set('tfg-local',S)};
+const myGames=()=>store.get('tfg-games')||[];
+function rememberGame(code,role,name){const g=myGames().filter(x=>x.code!==code);g.unshift({code,role,name,t:Date.now()});store.set('tfg-games',g.slice(0,8))}
+function forgetGame(code){store.set('tfg-games',myGames().filter(x=>x.code!==code))}
+
+/* ---------- Firebase ---------- */
+const FBC=window.FIREBASE_CONFIG;
+const fbReady=!!(FBC&&window.firebase&&firebase.initializeApp);
+let db=null,authP=null,gameRef=null,connected=true;
+if(fbReady){
+  firebase.initializeApp(FBC);db=firebase.database();
+  const auth=firebase.auth();
+  if(new URLSearchParams(location.search).has('testplayer'))auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  authP=new Promise((res,rej)=>{const off=auth.onAuthStateChanged(u=>{if(u){off();res(u.uid)}else auth.signInAnonymously().catch(rej)})});
+  db.ref('.info/connected').on('value',s=>{connected=!!s.val();if(isOnline())renderTop()});
+}
+const gpath=(...p)=>['games',S.code,...p].join('/');
+const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode=()=>Array.from({length:5},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
+const fbErr=e=>{console.error(e);U.busy=false;U.err=/PERMISSION/i.test(e&&e.message||'')?'The game server refused that. Check the code, or ask the host.':'Could not reach the game server. Check your internet and try again.';renderModal()};
+
+function stopOnline(){if(gameRef){gameRef.off();gameRef=null}}
+function fromSnap(code,me,v){
+  const m=v.meta;
+  const farms=Object.entries(v.farms||{}).filter(([,x])=>x.plan&&x.state).map(([id,x])=>{const p=x.plan,s=x.state;
+    return{id,name:p.name||'Farm',fields:normFields(p.fields),hens:p.hens||0,ready:!!p.ready,cash:s.cash??LOAN,wells:s.wells||0,barn:!!s.barn,
+      hist:toArr(s.hist),res:s.res?{...s.res,lines:toArr(s.res.lines),other:toArr(s.res.other),extra:s.res.extra||0,note:s.res.note||''}:null,
+      last:s.last?{fields:normFields(s.last.fields),hens:s.last.hens||0}:null,joined:s.joined||0}})
+    .sort((a,b)=>a.joined-b.joined||a.name.localeCompare(b.name));
+  return{mode:'online',code,me,host:m.host===me,year:m.year,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,farms};
+}
+async function openGame(code){
+  U.busy=true;U.err='';renderModal();
+  try{
+    const me=await authP;
+    const snap=await db.ref('games/'+code+'/meta').get();
+    if(!snap.exists()){U.busy=false;U.err=`No game with code ${code}. Check the code with your host.`;forgetGame(code);renderModal();return}
+    stopOnline();let first=true;
+    gameRef=db.ref('games/'+code);
+    gameRef.on('value',s=>{
+      const v=s.val();if(!v||!v.meta)return;
+      const prevActive=S&&S.code===code?S.farms[U.active]?.id:null;
+      const prevYear=S&&S.code===code?S.year:null;
+      S=fromSnap(code,me,v);
+      if(prevYear!==S.year){U.rev={};U.tries={}}
+      if(S.phase!=='plan')U.confirmHarvest=false;
+      if(!S.host){const i=S.farms.findIndex(f=>f.id===me);U.active=Math.max(0,i)}
+      else{const i=S.farms.findIndex(f=>f.id===(prevActive||me));U.active=Math.max(0,i)}
+      if(first){first=false;U.busy=false;U.modal=null;U.sel=0;
+        const mine=S.farms.find(f=>f.id===me);rememberGame(code,S.host?'host':'player',mine?mine.name:'');
+        if(!S.host&&!mine){U.modal='join';U.joinCode=code}}
+      render();
+    },fbErr);
+  }catch(e){fbErr(e)}
+}
+async function hostGame(farmName,math){
+  U.busy=true;U.err='';renderModal();
+  try{
+    const me=await authP;let code=newCode();
+    for(let i=0;i<5&&(await db.ref('games/'+code+'/meta').get()).exists();i++)code=newCode();
+    const wDeck=deck(WX.length),mDeck=deck(MK.length),market=mDeck.pop();
+    await db.ref('games/'+code+'/meta').set({host:me,created:firebase.database.ServerValue.TIMESTAMP,year:1,phase:'plan',market,weather:-1,wDeck,mDeck,math:!!math});
+    if(farmName)await joinWrite(code,me,farmName);
+    rememberGame(code,'host',farmName);
+    await openGame(code);
+  }catch(e){fbErr(e)}
+}
+async function joinWrite(code,me,name){
+  const st=await db.ref(`games/${code}/farms/${me}/state`).get();
+  if(!st.exists())await db.ref(`games/${code}/farms/${me}/state`).set({cash:LOAN,wells:0,barn:false,joined:firebase.database.ServerValue.TIMESTAMP});
+  const pl=await db.ref(`games/${code}/farms/${me}/plan`).get();
+  if(!pl.exists())await db.ref(`games/${code}/farms/${me}/plan`).set({name,fields:emptyFields(),hens:0,ready:false});
+  else await db.ref(`games/${code}/farms/${me}/plan/name`).set(name);
+}
+async function joinGame(code,name){
+  U.busy=true;U.err='';renderModal();
+  try{
+    const me=await authP;
+    if(!(await db.ref('games/'+code+'/meta').get()).exists()){U.busy=false;U.err=`No game with code ${code}. Check the code with your host.`;renderModal();return}
+    await joinWrite(code,me,name);rememberGame(code,'player',name);
+    await openGame(code);
+  }catch(e){fbErr(e)}
+}
+function pushPlan(f){
+  if(!isOnline()||f.id!==S.me)return;
+  db.ref(gpath('farms',f.id,'plan')).set({name:f.name,fields:f.fields,hens:f.hens,ready:!!f.ready}).catch(fbErr);
+}
+
+/* ---------- actions ---------- */
+function commit(f){if(isOnline())pushPlan(f);else{S.sample=false;saveLocal()}render()}
+function tryChange(f,fn){
+  if(!canEdit(f))return false;
+  const before=clone(f);fn();
+  if(plan(f).total>f.cash&&plan(f).total>plan(before).total){Object.assign(f,before);toast('Not enough cash for that.');render();return false}
+  if(isOnline())f.ready=false;
+  commit(f);return true;
+}
+function harvest(){
+  const w=S.wDeck.length?S.wDeck[S.wDeck.length-1]:deck(WX.length)[0];
+  const wDeck=S.wDeck.length?S.wDeck.slice(0,-1):deck(WX.length).filter(x=>x!==w);
+  if(!isOnline()){
+    for(const f of S.farms)Object.assign(f,harvestFarm(f,w,S.market,S.year));
+    S.weather=w;S.wDeck=wDeck;S.phase='results';U.rev={};U.tries={};saveLocal();render();return;
+  }
+  const up={'meta/weather':w,'meta/wDeck':wDeck,'meta/phase':'results'};
+  for(const f of S.farms){const r=harvestFarm(f,w,S.market,S.year);
+    up[`farms/${f.id}/state`]={cash:r.cash,wells:r.wells,barn:r.barn,hist:r.hist,res:r.res,last:r.last,joined:f.joined||0}}
+  U.confirmHarvest=false;
+  db.ref('games/'+S.code).update(up).catch(fbErr);
+}
+function nextYear(){
+  const done=S.year>=YEARS;
+  let mDeck=S.mDeck.slice();if(!mDeck.length)mDeck=deck(MK.length);
+  const market=mDeck.pop();
+  if(!isOnline()){
+    if(done){S.phase='final';saveLocal();render();return}
+    S.year++;S.weather=-1;S.phase='plan';S.market=market;S.mDeck=mDeck;
+    for(const f of S.farms){f.cash-=LIVING;f.fields=emptyFields();f.hens=0;f.res=null}
+    U.sel=0;U.active=0;saveLocal();render();scrollTo({top:0});return;
+  }
+  if(done){db.ref(gpath('meta','phase')).set('final').catch(fbErr);return}
+  const up={'meta/year':S.year+1,'meta/phase':'plan','meta/weather':-1,'meta/market':market,'meta/mDeck':mDeck};
+  for(const f of S.farms){
+    up[`farms/${f.id}/state/cash`]=f.cash-LIVING;up[`farms/${f.id}/state/res`]=null;
+    up[`farms/${f.id}/plan`]={name:f.name,fields:emptyFields(),hens:0,ready:false};
+  }
+  db.ref('games/'+S.code).update(up).catch(fbErr);
+}
+
+/* ---------- field drawings, seen from above ---------- */
 function rnd(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
 function cow(x,y,body,spots){
   let g=`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="3" rx="13" ry="3" fill="#0003"/>`;
@@ -300,149 +489,228 @@ function tile(x,i){
   else if(k==='corn'){g+=`<rect width="100" height="100" fill="#2c6a2b"/>`;for(let x0=3;x0<100;x0+=9)g+=`<rect x="${x0}" y="0" width="4" height="100" fill="#4f9a3c"/>`;for(let n=0;n<26;n++)g+=`<circle cx="${5+Math.floor(r()*11)*9}" cy="${r()*100}" r="1.6" fill="#ead66a"/>`}
   else if(k==='hay'){g+=`<rect width="100" height="100" fill="#93b84c"/>`;for(let y=-100;y<100;y+=12)g+=`<path d="M0 ${y}l100 100" stroke="#a9cb62" stroke-width="5"/>`;[[24,30],[66,22],[44,66],[78,72]].forEach(([a,b])=>g+=`<circle cx="${a+2}" cy="${b+3}" r="10" fill="#0003"/><circle cx="${a}" cy="${b}" r="10" fill="#d9b45a" stroke="#a88433" stroke-width="2"/><circle cx="${a}" cy="${b}" r="4.5" fill="none" stroke="#a88433" stroke-width="1.5"/>`)}
   else{g+=`<rect width="100" height="100" fill="#6fa443"/>`;for(let n=0;n<30;n++){const a=r()*100,b=r()*100;g+=`<path d="M${a} ${b}l2 -4M${a+3} ${b}l0 -5" stroke="#4d8a2e" stroke-width="1.4"/>`}
-    const pos=[[34,30],[66,52],[34,74]];for(let n=0;n<x.n;n++)g+=cow(pos[n][0],pos[n][1],k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
+    const pos=[[34,30],[66,52],[34,74]];for(let n=0;n<Math.min(x.n,3);n++)g+=cow(pos[n][0],pos[n][1],k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
 }
 const barnIco=`<svg viewBox="0 0 34 34"><path d="M4 15L17 5l13 10v15H4z" fill="#c2361f"/><path d="M4 15L17 5l13 10" fill="none" stroke="#7d1f10" stroke-width="2"/><rect x="12" y="19" width="10" height="11" fill="#fff"/><path d="M12 19l10 11M22 19l-10 11" stroke="#c2361f" stroke-width="1.5"/></svg>`;
 const wellIco=`<svg viewBox="0 0 34 34"><ellipse cx="17" cy="26" rx="11" ry="4" fill="#5a7fa8"/><rect x="6" y="16" width="22" height="10" fill="#8b8b8b"/><path d="M6 16h22" stroke="#666" stroke-width="2"/><path d="M9 16V6h16v10M7 6h20" stroke="#5e3d27" stroke-width="2.5" fill="none"/><path d="M17 6v8" stroke="#333"/></svg>`;
 const henIco=`<svg viewBox="0 0 34 34"><ellipse cx="16" cy="20" rx="10" ry="8" fill="#f4f1ea" stroke="#5e3d27"/><circle cx="24" cy="12" r="5" fill="#f4f1ea" stroke="#5e3d27"/><path d="M23 6.5l1.5 2 1.5-2" fill="#c2361f" stroke="#c2361f"/><path d="M29 12l3 1-3 1z" fill="#e0a526"/><circle cx="25" cy="11" r="1" fill="#111"/><path d="M14 28v4M18 28v4" stroke="#e0a526" stroke-width="1.5"/></svg>`;
 
-function render(){
-  const f=S.farms[S.active],p=plan(f),left=f.cash-p.total;
-  $('farmName').textContent=f.name;
+/* ---------- rendering ---------- */
+function renderTop(){
+  const f=viewFarm();
+  $('farmName').textContent=f?f.name:(isOnline()&&S.host?'Hosting':'');
   $('yearLbl').textContent=`Year ${S.year} of ${YEARS}`;
-  $('dots').innerHTML=Array.from({length:YEARS},(_,i)=>`<i class="${i+1<S.year?'on':i+1===S.year?'now':''}"></i>`).join('');
-  $('cashTop').textContent=money(f.cash);
-  $('mathBtn').setAttribute('aria-pressed',S.math);
-  $('tabs').innerHTML=S.farms.length>1?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===S.active}" data-tab="${i}">${esc(x.name)} · ${money(x.cash-plan(x).total)} left</button>`).join(''):'';
-  $('map').innerHTML=f.fields.map((x,i)=>{const nm=x.use?P[x.use].n+(P[x.use].t==='herd'?` ×${x.n}`:''):'Fallow';
-    const val=x.use?(P[x.use].t==='herd'?P[x.use].c*x.n:P[x.use].c):0;
-    return `<button class="field${i===S.sel?' sel':''}" data-f="${i}" aria-label="Field ${i+1}: ${nm}">${tile(x,i)}<span class="tag${x.own?'':' rent'}">${x.own?'Owned':'Rented'}</span>${x.ins?'<span class="ins">Insured</span>':''}<span class="cap"><b>${nm}</b><span>${val?money(val):''}</span></span></button>`}).join('')
-    +(f.fields.length<MAXF?`<button class="add" id="rentBtn">+ Rent a field<small>${money(RENT)} this year</small></button>`:'');
-  $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk barn<br><small>${f.barn?'Built':p.nb?'Being built this year':'Not built ('+money(BARN)+')'}</small></span></div>`
-    +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
-    +`<div class="chip">${henIco}<span>Hen house<br><small>${money(P.hens.c)} a flock</small></span><span class="step"><button id="henM" aria-label="Fewer hens">−</button><output>${f.hens}</output><button id="henP" aria-label="More hens">+</button></span></div>`;
-  $('sample').textContent=S.sample?'Sample plan for Year 1. Change anything, or press New game to set up your own farms.':'';
+  $('dots').innerHTML=Array.from({length:YEARS},(_,i)=>`<i class="${i+1<S.year||S.phase==='final'?'on':i+1===S.year?'now':''}"></i>`).join('');
+  $('cashTop').textContent=f?money(f.cash):'–';
+  $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span>`:'';
+  const mb=$('mathBtn');mb.hidden=isOnline()&&!S.host;mb.setAttribute('aria-pressed',S.math);
+}
+function render(){
+  if(!S)return;
+  const ae=document.activeElement,keep=ae&&ae.id&&ae.tagName==='INPUT'&&ae.type==='text'?{id:ae.id,v:ae.value,s:ae.selectionStart}:null;
+  renderTop();
+  const f=viewFarm(),ed=canEdit(f),on=isOnline();
+  const showTabs=S.farms.length>1&&(!on||S.host);
+  $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
+  if(!f){
+    $('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
+    $('yard').innerHTML='';$('sample').textContent='';$('editor').innerHTML='';$('ledger').innerHTML='';
+  }else{
+    const p=plan(f),left=f.cash-p.total;
+    if(U.sel>=f.fields.length)U.sel=0;
+    $('map').className='map';
+    $('map').innerHTML=f.fields.map((x,i)=>{const nm=x.use?P[x.use].n+(P[x.use].t==='herd'?` ×${x.n}`:''):'Fallow';
+      const val=x.use?(P[x.use].t==='herd'?P[x.use].c*x.n:P[x.use].c):0;
+      return `<button class="field${i===U.sel&&ed?' sel':''}" data-f="${i}" aria-label="Field ${i+1}: ${nm}">${tile(x,i)}<span class="tag${x.own?'':' rent'}">${x.own?'Owned':'Rented'}</span>${x.ins?'<span class="ins">Insured</span>':''}<span class="cap"><b>${nm}</b><span>${val?money(val):''}</span></span></button>`}).join('')
+      +(ed&&f.fields.length<MAXF?`<button class="add" id="rentBtn">+ Rent a field<small>${money(RENT)} this year</small></button>`:'');
+    $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk barn<br><small>${f.barn?'Built':p.nb?'Being built this year':'Not built ('+money(BARN)+')'}</small></span></div>`
+      +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
+      +`<div class="chip">${henIco}<span>Hen house<br><small>${money(P.hens.c)} a flock</small></span>${ed?`<span class="step"><button id="henM" aria-label="Fewer hens">−</button><output>${f.hens}</output><button id="henP" aria-label="More hens">+</button></span>`:`<b>${f.hens}</b>`}</div>`;
+    $('sample').textContent=S.sample?'Sample farm. Open the menu to host a game, join one, or play on this device.':(!ed&&on&&S.phase==='plan'?`You're viewing ${f.name}'s farm. Only they can change it.`:'');
+    const x=f.fields[U.sel];
+    if(ed&&x){const isCrop=x.use&&P[x.use].t!=='herd';
+      const opt=k=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${x.use===k}"><b>${q.n}</b><span>${sub}</span></button>`};
+      $('editor').innerHTML=`<p class="lbl">Field ${U.sel+1} · ${x.own?'owned':'rented for '+money(RENT)}</p><h2>${x.use?P[x.use].n:'Fallow'}</h2>`
+        +`<p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(opt).join('')}</div>`
+        +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once)</p><div class="opts">${['potato','corn','hay'].map(opt).join('')}</div>`
+        +`<p class="grp">Pasture (up to ${HERD} head, no crops)</p><div class="opts">${['beef','dairy'].map(opt).join('')}</div>`
+        +(x.use&&P[x.use].t==='herd'?`<div class="row">Head of cattle <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${x.n}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
+        +(isCrop?`<label class="check"><input type="checkbox" id="insBox" ${x.ins?'checked':''}> Insure this field (${money(INS)}): never below ×1</label>`:'')
+        +`<div class="row">${x.use?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${!x.own?'<button class="lnk" id="dropBtn">Give back this rented field</button>':''}</div>`;
+    }else $('editor').innerHTML='';
+    let act='';
+    if(!on)act=S.phase==='plan'?`<div class="row"><button class="big" id="harvestBtn">Harvest Year ${S.year}${S.farms.length>1?' for all farms':''}</button></div>`:'';
+    else if(f.id===S.me&&S.phase==='plan'){
+      const n=S.farms.filter(z=>z.ready).length;
+      act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyBtn">${f.ready?"Done ✓ (tap to keep planning)":"I'm done planning"}</button></div><p class="note">The host harvests when everyone is ready. ${n} of ${S.farms.length} farms done.</p>`;
+    }
+    $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.map(i=>`<tr><td>${i.l}</td><td>${money(i.v)}</td></tr>`).join('')||'<tr><td>Nothing planted yet</td><td>$0</td></tr>'}<tr class="tot"><td>Total spent</td><td>${money(p.total)}</td></tr></table>`
+      +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
+      +(ed&&f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')+act;
+  }
   const m=MK[S.market];
   $('news').innerHTML=`<p class="lbl">Market news for Year ${S.year}</p><h2>${m.t}</h2><p>${m.d}</p><p class="fx">${m.fx}</p>${S.year>1?`<p class="note">Living costs of ${money(LIVING)} were paid this spring.</p>`:''}`;
-  const x=f.fields[S.sel];
-  if(x){const isCrop=x.use&&P[x.use].t!=='herd';
-    const opt=k=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${x.use===k}"><b>${q.n}</b><span>${sub}</span></button>`};
-    $('editor').innerHTML=`<p class="lbl">Field ${S.sel+1} · ${x.own?'owned':'rented for '+money(RENT)}</p><h2>${x.use?P[x.use].n:'Fallow'}</h2>`
-      +`<p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(opt).join('')}</div>`
-      +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once)</p><div class="opts">${['potato','corn','hay'].map(opt).join('')}</div>`
-      +`<p class="grp">Pasture (up to ${HERD} head, no crops)</p><div class="opts">${['beef','dairy'].map(opt).join('')}</div>`
-      +(x.use&&P[x.use].t==='herd'?`<div class="row">Head of cattle <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${x.n}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
-      +(isCrop?`<label class="check"><input type="checkbox" id="insBox" ${x.ins?'checked':''}> Insure this field (${money(INS)}): never below ×1</label>`:'')
-      +`<div class="row">${x.use?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${!x.own?'<button class="lnk" id="dropBtn">Give back this rented field</button>':''}</div>`;
-  }else $('editor').innerHTML='<h2>Pick a field</h2><p class="note">Tap a field on the map to plant it.</p>';
-  $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.map(i=>`<tr><td>${i.l}</td><td>${money(i.v)}</td></tr>`).join('')||'<tr><td>Nothing planted yet</td><td>$0</td></tr>'}<tr class="tot"><td>Total spent</td><td>${money(p.total)}</td></tr></table>`
-    +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
-    +(f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')
-    +`<div class="row"><button class="big" id="harvestBtn">Harvest Year ${S.year}${S.farms.length>1?' for all farms':''}</button></div>`;
+  renderHost();
   $('prices').innerHTML=[['Dryland crops (per field)',['wheat','barley','sun','canola']],['Irrigated crops (per field)',['potato','corn','hay']],['Animals',['beef','dairy','hens']]].map(([h,ks])=>`<tr><th colspan="2">${h}</th></tr>`+ks.map(k=>`<tr><td>${P[k].n}${k==='hens'?' (flock)':P[k].t==='herd'?' (head)':''}</td><td>${money(P[k].c)}</td></tr>`).join('')).join('')
     +`<tr><th colspan="2">Farm costs</th></tr><tr><td>Rent a field (per year)</td><td>${money(RENT)}</td></tr><tr><td>Well (keep forever)</td><td>${money(WELL)}</td></tr><tr><td>Milk barn (once)</td><td>${money(BARN)}</td></tr><tr><td>Crop insurance (per field)</td><td>${money(INS)}</td></tr><tr><td>Living costs from Year 2</td><td>${money(LIVING)}</td></tr>`;
-  renderModal();save();
+  renderModal();
+  if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus();try{e.setSelectionRange(keep.s,keep.s)}catch(_){}}}
 }
-
-function harvest(){
-  const w=S.wDeck.pop();S.weather=w;const m=MK[S.market];
-  for(const f of S.farms){
-    const p=plan(f),lines=[];
-    const mult=k=>{let v=WX[w].m[K.indexOf(k)]+((m.mult&&m.mult[k])||0);if(m.mult&&m.mult[k]&&P[k].t!=='herd')v=Math.max(0,v);return v};
-    for(const x of f.fields){if(!x.use)continue;const q=P[x.use];let v=mult(x.use);
-      if(q.t!=='herd'&&x.ins&&v<1)v=1;
-      const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':''),cost:q.c*u,m:v,inc:q.c*u*v})}
-    if(f.hens){const v=mult('hens');lines.push({l:`Laying hens ×${f.hens}`,cost:f.hens*P.hens.c,m:v,inc:f.hens*P.hens.c*v})}
-    const extra=m.cash?m.cash(f):0;
-    const income=lines.reduce((a,b)=>a+b.inc,0)+extra;
-    const before=f.cash;f.cash=before-p.total+income;f.wells+=p.nw;if(p.nb)f.barn=true;
-    f.res={lines,extra,spent:p.total,income,before,after:f.cash,other:p.it.filter(i=>!i.k)};
-    f.hist.push({year:S.year,cash:f.cash});
-    f.last={fields:JSON.parse(JSON.stringify(f.fields)),hens:f.hens};
-    f.rev=!S.math;f.tries=0;
-  }
-  S.phase='results';render();
+function joinLink(){return location.origin+location.pathname+'?join='+S.code}
+function renderHost(){
+  const el=$('hostCard');
+  if(!isOnline()||!S.host){el.innerHTML='';return}
+  const n=S.farms.length,ready=S.farms.filter(f=>f.ready).length;
+  let btn='';
+  if(S.phase==='plan')btn=U.confirmHarvest&&ready<n?`<p class="warn">${n-ready} farm${n-ready>1?'s are':' is'} still planning. Harvest anyway?</p><div class="row"><button class="big" id="harvestBtn">Yes, harvest Year ${S.year}</button><button class="ghost" id="cancelHarvest">Wait</button></div>`
+    :`<div class="row"><button class="big" id="harvestBtn" ${n?'':'disabled'}>Harvest Year ${S.year}</button></div>`;
+  else if(S.phase==='results')btn=`<div class="row"><button class="big" id="nextBtn">${S.year>=YEARS?'Pay back the bank and finish':`Start Year ${S.year+1}`}</button></div>`;
+  else btn='<p class="note">The game is over. Final results are on screen.</p>';
+  el.innerHTML=`<p class="lbl">You're the host. Players join with this code:</p><div class="code">${esc(S.code)}</div>`
+    +`<div class="joinlink"><code id="jl">${esc(joinLink())}</code><button class="ghost" id="copyBtn">Copy link</button></div>`
+    +`<h3>Farms (${n})${S.phase==='plan'?` · ${ready} done`:''}</h3>`
+    +(n?`<ul class="roster">${S.farms.map(f=>`<li><span>${esc(f.name)}${f.id===S.me?' (you)':''}</span>${S.phase==='plan'?(f.ready?'<span class="ok">Done ✓</span>':'<span class="wait">Planning…</span>'):`<span>${money(f.cash)}</span>`}</li>`).join('')}</ul>`:'<p class="note">Nobody has joined yet.</p>')
+    +btn;
 }
-function nextYear(){
-  if(S.year>=YEARS){S.phase='final';for(const f of S.farms)f.final=f.cash-PAYBACK;render();return}
-  S.year++;S.weather=null;S.phase='plan';
-  if(!S.mDeck.length)S.mDeck=deck(MK.length);if(!S.wDeck.length)S.wDeck=deck(WX.length);
-  S.market=S.mDeck.pop();
-  for(const f of S.farms){f.cash-=LIVING;f.fields=emptyFields();f.hens=0;f.res=null}
-  S.sel=0;S.active=0;render();scrollTo({top:0});
+function resultsTable(f,show,m){
+  const r=f.res;if(!r)return `<p class="note">${esc(f.name)} joined after this harvest.</p>`;
+  return `<div class="scroll"><table class="rt"><tr><th>Item</th><th>Cost</th><th>Multiplier</th><th>Income</th></tr>
+    ${r.lines.map(l=>`<tr><td>${l.l}</td><td>${money(l.cost)}</td><td>×${l.m}</td><td>${show?money(l.inc):'?'}</td></tr>`).join('')}
+    ${r.other.map(o=>`<tr><td>${o.l}</td><td>${money(o.v)}</td><td></td><td></td></tr>`).join('')}
+    ${r.extra?`<tr><td>${m.t}</td><td></td><td></td><td>${show?money(r.extra):'?'}</td></tr>`:''}
+    <tr class="tot"><td>Totals</td><td>${money(r.spent)}</td><td></td><td>${show?money(r.income):'?'}</td></tr></table></div>
+    ${r.note?`<p class="warn">${r.note}</p>`:''}`;
 }
-
+function farmResult(f,key){
+  const m=MK[S.market],r=f.res,show=!S.math||U.rev[key];
+  if(!r)return `<div class="res"><h3>${esc(f.name)}</h3><p class="note">Joined after this harvest.</p></div>`;
+  const mine=!isOnline()||f.id===S.me;
+  return `<div class="res"><h3>${esc(f.name)}</h3>${resultsTable(f,show,m)}
+    ${show?`<p>Cash: ${money(r.before)} − ${money(r.spent)} + ${money(r.income)} = <b class="${r.after>=r.before?'pos':'negc'}">${money(r.after)}</b></p>`
+      :mine?`<div class="mathbox"><label for="ans${key}">Total income for ${esc(f.name)}:</label><input id="ans${key}" type="text" inputmode="numeric" placeholder="e.g. 9500"><button class="ghost" data-check="${key}">Check</button>${(U.tries[key]||0)>=2?`<button class="lnk" data-show="${key}">Show answer</button>`:''}${U.tries[key]?'<span class="negc">Not quite. Multiply each cost by its multiplier, then add.</span>':''}</div>`
+      :`<p class="note">Income hidden until ${esc(f.name)} works it out. <button class="lnk" data-show="${key}">Show it</button></p>`}</div>`;
+}
+function standings(){
+  const fs=[...S.farms].sort((a,b)=>b.cash-a.cash);
+  return `<h3 style="margin-top:18px">Standings</h3><ul class="roster">${fs.map((f,i)=>`<li><span>${i+1}. ${esc(f.name)}${f.id===S.me?' (you)':''}</span><span>${money(f.cash)}</span></li>`).join('')}</ul>`;
+}
+function landingHTML(){
+  const lg=store.get('tfg-local'),games=myGames();
+  const cont=[];
+  if(lg&&lg.farms&&lg.phase!=='final')cont.push(`<button data-cont="local"><span><b>Continue on this device</b><br><small>${lg.farms.map(f=>esc(f.name)).join(', ')}</small></span><small>Year ${lg.year}</small></button>`);
+  if(fbReady)games.forEach(g=>cont.push(`<button data-cont="${esc(g.code)}"><span><b>Game ${esc(g.code)}</b><br><small>${g.role==='host'?'You host'+(g.name?' and play as '+esc(g.name):''):'You play as '+esc(g.name)}</small></span><small>Rejoin</small></button>`));
+  return `<h2 id="mh">That Farm Game</h2><p class="note">by @chappywashere · Five years, one bank loan, and whatever the weather brings.</p>
+    ${cont.length?`<h3 style="margin-top:16px">Pick up where you left off</h3><div class="cont">${cont.join('')}</div>`:''}
+    <div class="menu">
+      <button class="mcard" id="goHost" ${fbReady?'':'disabled'}><b>Host a game</b><span>Get a code to share. Everyone plays on their own device, and you run the years.</span></button>
+      <button class="mcard" id="goJoin" ${fbReady?'':'disabled'}><b>Join a game</b><span>Got a code from your host? Enter it here.</span></button>
+      <button class="mcard" id="goLocal"><b>Play on this device</b><span>1 to 4 farms take turns on one screen. No internet needed.</span></button>
+    </div>
+    ${fbReady?'':'<p class="note">Online play isn\'t switched on for this site yet.</p>'}
+    ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}${U.busy?'<p class="note">Connecting…</p>':''}
+    ${S&&!S.sample?'<button class="lnk" id="closeModal">Back to the game</button>':''}`;
+}
 function renderModal(){
-  const el=$('modal');
-  if(S.phase==='results'){const w=WX[S.weather],m=MK[S.market];
-    el.innerHTML=`<div class="veil"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">Harvest, Year ${S.year}</h2>
+  const el=$('modal');let h='';
+  const wrap=x=>`<div class="veil"><div class="modal setup" role="dialog" aria-modal="true" aria-labelledby="mh">${x}</div></div>`;
+  if(U.modal==='landing')h=wrap(landingHTML());
+  else if(U.modal==='host')h=wrap(`<h2 id="mh">Host a game</h2><p>You'll get a code to share. Players plan on their own devices. Only you can harvest and move to the next year.</p>
+    <label for="hostName">Your farm name, if you want to play too (leave blank to just host)</label><input type="text" id="hostName" maxlength="30" placeholder="e.g. Red Rock Ranch">
+    <label class="check" style="color:var(--ink)"><input type="checkbox" id="hostMath"> Do the math: players work out their own income</label>
+    ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}
+    <div class="row"><button class="big" id="createBtn" ${U.busy?'disabled':''}>${U.busy?'Creating…':'Create game'}</button></div><button class="lnk" id="backBtn">Back</button>`);
+  else if(U.modal==='join')h=wrap(`<h2 id="mh">Join a game</h2><p>Ask your host for the game code.</p>
+    <label for="joinCode">Game code</label><input type="text" class="codein" id="joinCode" maxlength="5" autocomplete="off" value="${esc(U.joinCode||'')}">
+    <label for="joinName">Your farm name</label><input type="text" id="joinName" maxlength="30" placeholder="e.g. Twin Oaks Farm">
+    ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}
+    <div class="row"><button class="big" id="joinBtn" ${U.busy?'disabled':''}>${U.busy?'Joining…':'Join'}</button></div><button class="lnk" id="backBtn">Back</button>`);
+  else if(U.modal==='local'){const n=U.setupN;
+    h=wrap(`<h2 id="mh">Play on this device</h2><p>Each farm is one team. Everyone gets the same weather and market news.</p>
+      <div class="row">Number of farms <span class="step"><button id="nM" aria-label="Fewer farms">−</button><output>${n}</output><button id="nP" aria-label="More farms">+</button></span></div>
+      ${Array.from({length:n},(_,i)=>`<label for="fn${i}">Farm ${i+1} name</label><input type="text" id="fn${i}" maxlength="30" value="${esc(U.names[i]||['Cedar Creek Farm','Red Rock Ranch','Twin Oaks Farm','Sandhill Acres'][i])}">`).join('')}
+      <label class="check" style="color:var(--ink)"><input type="checkbox" id="mathSet"> Do the math: teams work out their own income</label>
+      <div class="row"><button class="big" id="startBtn">Start Year 1</button></div><button class="lnk" id="backBtn">Back</button>`);}
+  else if(S&&S.phase==='results'&&U.hideRes!==`${S.code||'L'}-${S.year}`){
+    const w=WX[S.weather],m=MK[S.market],on=isOnline();
+    const list=on&&!S.host?S.farms.filter(f=>f.id===S.me):S.farms;
+    let foot;
+    if(!on||S.host)foot=`<div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=YEARS?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>${on?'<button class="lnk" id="hideRes">Look at the farms first</button>':''}`;
+    else foot=`<p class="note" style="margin-top:18px">Waiting for the host to ${S.year>=YEARS?'finish the game':`start Year ${S.year+1}`}.</p><button class="ghost" id="hideRes">Back to my farm</button>`;
+    h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>
       <div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>
       <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
-      ${S.farms.map((f,fi)=>{const r=f.res,show=f.rev;
-        return `<div class="res"><h3>${esc(f.name)}</h3><div class="scroll"><table class="rt"><tr><th>Item</th><th>Cost</th><th>Multiplier</th><th>Income</th></tr>
-        ${r.lines.map(l=>`<tr><td>${l.l}</td><td>${money(l.cost)}</td><td>×${l.m}</td><td>${show?money(l.inc):'?'}</td></tr>`).join('')}
-        ${r.other.map(o=>`<tr><td>${o.l}</td><td>${money(o.v)}</td><td></td><td></td></tr>`).join('')}
-        ${r.extra?`<tr><td>${m.t}</td><td></td><td></td><td>${show?money(r.extra):'?'}</td></tr>`:''}
-        <tr class="tot"><td>Totals</td><td>${money(r.spent)}</td><td></td><td>${show?money(r.income):'?'}</td></tr></table></div>
-        ${show?`<p>Cash: ${money(r.before)} − ${money(r.spent)} + ${money(r.income)} = <b class="${r.after>=r.before?'pos':'negc'}">${money(r.after)}</b></p>`
-          :`<div class="mathbox"><label for="ans${fi}">Total income for ${esc(f.name)}:</label><input id="ans${fi}" inputmode="numeric" placeholder="e.g. 9500"><button class="ghost" data-check="${fi}">Check</button>${f.tries>=2?`<button class="lnk" data-show="${fi}">Show answer</button>`:''}${f.tries?'<span class="negc">Not quite. Multiply each cost by its multiplier, then add.</span>':''}</div>`}</div>`}).join('')}
-      <div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=YEARS?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>
-      ${S.year<YEARS?`<p class="note">Next spring, living costs of ${money(LIVING)} come out first.</p>`:''}</div></div>`;
-  }else if(S.phase==='final'){const fs=[...S.farms].sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final)));
-    el.innerHTML=`<div class="veil"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">${fs[0].final>=0?esc(fs[0].name)+' wins':'A hard five years'}</h2>
+      ${list.map(f=>farmResult(f,f.id)).join('')}${on&&!S.host?standings():''}${foot}`);
+  }else if(S&&S.phase==='final'&&U.hideRes!==`${S.code||'L'}-final`){
+    const fs=[...S.farms].map(f=>({...f,final:f.cash-PAYBACK})).sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final)));
+    h=wrap(`<h2 id="mh">${fs.length&&fs[0].final>=0?esc(fs[0].name)+' wins':'A hard five years'}</h2>
       <p>Each farm paid the bank ${money(PAYBACK)}. Here is what's left.</p>
       <div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
-      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:YEARS},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${f.hist.map(h=>`<td>${money(h.cash)}</td>`).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
+      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:YEARS},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:YEARS},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
       <h3 style="margin-top:20px">Think it over</h3>
       <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>Market news came before planting. How did it change what you grew?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
-      <div class="row"><button class="big" id="againBtn">Play again</button></div></div></div>`;
-  }else if(S.phase==='setup'){
-    const n=S.setupN||2;
-    el.innerHTML=`<div class="veil"><div class="modal setup" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">New game</h2>
-      <p>Each farm is one team. Everyone gets the same weather and market news.</p>
-      <div class="row">Number of farms <span class="step"><button id="nM" aria-label="Fewer farms">−</button><output>${n}</output><button id="nP" aria-label="More farms">+</button></span></div>
-      ${Array.from({length:n},(_,i)=>`<label for="fn${i}">Farm ${i+1} name</label><input type="text" id="fn${i}" maxlength="30" value="${esc((S.setupNames||[])[i]||['Cedar Creek Farm','Red Rock Ranch','Twin Oaks Farm','Sandhill Acres'][i])}">`).join('')}
-      <label class="check" style="color:var(--ink)"><input type="checkbox" id="mathSet" ${S.math?'checked':''}> Do the math: teams work out their own income</label>
-      <div class="row"><button class="big" id="startBtn">Start Year 1</button></div>
-      <button class="lnk" id="cancelSetup">Cancel</button></div></div>`;
-  }else el.innerHTML='';
+      <div class="row"><button class="big" id="menuBtn2">Back to the menu</button><button class="ghost" id="hideFinal">Look at the farms</button></div>`);
+  }
+  el.innerHTML=h;
 }
 
-function readNames(){const n=S.setupN||2;S.setupNames=Array.from({length:n},(_,i)=>{const e=$('fn'+i);return e?e.value:''})}
-
+/* ---------- events ---------- */
+function readNames(){U.names=Array.from({length:U.setupN},(_,i)=>{const e=$('fn'+i);return e?e.value:U.names[i]||''})}
+function goMenu(){U.modal='landing';U.err='';U.busy=false;renderModal()}
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  const f=S.farms[S.active];
-  if(t.dataset.tab){S.active=+t.dataset.tab;S.sel=0;render();return}
-  if(t.dataset.f){S.sel=+t.dataset.f;render();if(innerWidth<900)$('editor').scrollIntoView({behavior:'smooth',block:'start'});return}
-  if(t.dataset.use){const k=t.dataset.use;tryChange(f,()=>{const x=f.fields[S.sel];x.use=k;x.n=P[k].t==='herd'?Math.max(1,Math.min(x.n||1,HERD)):0;if(P[k].t==='herd')x.ins=false});render();return}
-  if(t.dataset.check){const i=+t.dataset.check,g=S.farms[i],v=parseFloat(($('ans'+i).value||'').replace(/[^0-9.\-]/g,''));
-    if(Math.abs(v-g.res.income)<1){g.rev=true;toast('Correct!')}else g.tries++;render();return}
-  if(t.dataset.show){S.farms[+t.dataset.show].rev=true;render();return}
+  const f=viewFarm();
+  if(t.dataset.tab){U.active=+t.dataset.tab;U.sel=0;render();return}
+  if(t.dataset.f){if(!canEdit(f))return;U.sel=+t.dataset.f;render();if(innerWidth<900)$('editor').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.use){const k=t.dataset.use;tryChange(f,()=>{const x=f.fields[U.sel];x.use=k;x.n=P[k].t==='herd'?Math.max(1,Math.min(x.n||1,HERD)):0;if(P[k].t==='herd')x.ins=false});return}
+  if(t.dataset.check){const k=t.dataset.check,g=S.farms.find(z=>z.id===k),v=parseFloat(($('ans'+k).value||'').replace(/[^0-9.\-]/g,''));
+    if(g&&g.res&&Math.abs(v-g.res.income)<1){U.rev[k]=true;toast('Correct!')}else U.tries[k]=(U.tries[k]||0)+1;renderModal();return}
+  if(t.dataset.show){U.rev[t.dataset.show]=true;renderModal();return}
+  if(t.dataset.cont){const c=t.dataset.cont;if(c==='local'){stopOnline();S=store.get('tfg-local');U.modal=null;U.active=0;U.sel=0;render()}else openGame(c);return}
   switch(t.id){
-    case 'rentBtn':tryChange(f,()=>{f.fields.push({own:false,use:null,n:0,ins:false})})&&(S.sel=f.fields.length-1);render();break;
-    case 'dropBtn':f.fields.splice(S.sel,1);S.sel=Math.min(S.sel,f.fields.length-1);render();break;
-    case 'clearBtn':f.fields[S.sel]={...f.fields[S.sel],use:null,n:0,ins:false};render();break;
-    case 'herdM':{const x=f.fields[S.sel];if(x.n>1)x.n--;render();break}
-    case 'herdP':tryChange(f,()=>{const x=f.fields[S.sel];if(x.n<HERD)x.n++});render();break;
-    case 'henM':if(f.hens>0)f.hens--;render();break;
-    case 'henP':if(f.hens<MAXH)tryChange(f,()=>{f.hens++});else toast(`The hen house holds ${MAXH} flocks.`);render();break;
-    case 'replantBtn':{const L=f.last;const ok=tryChange(f,()=>{f.fields=JSON.parse(JSON.stringify(L.fields));f.hens=L.hens});if(!ok)toast("Not enough cash to replant last year's plan.");S.sel=0;render();break}
-    case 'harvestBtn':{const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
+    case 'rentBtn':if(tryChange(f,()=>{f.fields.push({own:false,use:null,n:0,ins:false})})){U.sel=f.fields.length-1;render()}break;
+    case 'dropBtn':if(canEdit(f)){f.fields.splice(U.sel,1);U.sel=Math.min(U.sel,f.fields.length-1);if(isOnline())f.ready=false;commit(f)}break;
+    case 'clearBtn':tryChange(f,()=>{Object.assign(f.fields[U.sel],{use:null,n:0,ins:false})});break;
+    case 'herdM':tryChange(f,()=>{const x=f.fields[U.sel];if(x.n>1)x.n--});break;
+    case 'herdP':tryChange(f,()=>{const x=f.fields[U.sel];if(x.n<HERD)x.n++});break;
+    case 'henM':tryChange(f,()=>{if(f.hens>0)f.hens--});break;
+    case 'henP':if(f.hens<MAXH)tryChange(f,()=>{f.hens++});else toast(`The hen house holds ${MAXH} flocks.`);break;
+    case 'replantBtn':{const L=f.last;if(!tryChange(f,()=>{f.fields=clone(L.fields);f.hens=L.hens}))toast("Not enough cash to replant last year's plan.");U.sel=0;render();break}
+    case 'readyBtn':f.ready=!f.ready;commit(f);break;
+    case 'harvestBtn':{
+      if(!isOnline()){const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
+      const notReady=S.farms.filter(x=>!x.ready).length;
+      if(notReady&&!U.confirmHarvest){U.confirmHarvest=true;renderHost();break}
+      harvest();break}
+    case 'cancelHarvest':U.confirmHarvest=false;renderHost();break;
     case 'nextBtn':nextYear();break;
-    case 'mathBtn':S.math=!S.math;render();break;
-    case 'newBtn':case 'againBtn':S.prev=S.phase;S.phase='setup';S.setupN=S.setupN||2;renderModal();break;
-    case 'nM':readNames();if(S.setupN>1)S.setupN--;renderModal();break;
-    case 'nP':readNames();if(S.setupN<4)S.setupN++;renderModal();break;
-    case 'cancelSetup':S.phase=S.prev&&S.prev!=='setup'?S.prev:'plan';render();break;
-    case 'startBtn':{readNames();const names=S.setupNames.map((x,i)=>x.trim()||`Farm ${i+1}`);S=fresh(names,$('mathSet').checked);render();scrollTo({top:0});break}
+    case 'hideRes':U.hideRes=`${S.code||'L'}-${S.year}`;renderModal();break;
+    case 'hideFinal':U.hideRes=`${S.code||'L'}-final`;renderModal();break;
+    case 'copyBtn':{const l=joinLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Join link copied.'),()=>{const r=document.createRange();r.selectNodeContents($('jl'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Link selected. Press Ctrl+C to copy.')});break}
+    case 'mathBtn':if(isOnline()){if(S.host)db.ref(gpath('meta','math')).set(!S.math).catch(fbErr)}else{S.math=!S.math;saveLocal();render()}break;
+    case 'menuBtn':case 'menuBtn2':goMenu();break;
+    case 'closeModal':U.modal=null;render();break;
+    case 'goHost':U.modal='host';U.err='';renderModal();break;
+    case 'goJoin':U.modal='join';U.err='';renderModal();break;
+    case 'goLocal':U.modal='local';U.err='';renderModal();break;
+    case 'backBtn':goMenu();break;
+    case 'createBtn':hostGame($('hostName').value.trim().slice(0,30),$('hostMath').checked);break;
+    case 'joinBtn':{const c=$('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),n=$('joinName').value.trim().slice(0,30);
+      U.joinCode=c;if(c.length!==5){U.err='Game codes have 5 letters and numbers.';renderModal();break}
+      if(!n){U.err='Give your farm a name.';renderModal();break}
+      joinGame(c,n);break}
+    case 'nM':readNames();if(U.setupN>1)U.setupN--;renderModal();break;
+    case 'nP':readNames();if(U.setupN<4)U.setupN++;renderModal();break;
+    case 'startBtn':{readNames();stopOnline();S=newLocal(U.names.slice(0,U.setupN).map((x,i)=>(x||'').trim()||`Farm ${i+1}`),$('mathSet').checked);U.modal=null;U.active=0;U.sel=0;U.rev={};U.tries={};saveLocal();render();scrollTo({top:0});break}
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='insBox'){const f=S.farms[S.active];tryChange(f,()=>{f.fields[S.sel].ins=e.target.checked});render()}});
+document.addEventListener('change',e=>{if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinName')$('joinBtn')?.click();if(e.key==='Enter'&&e.target.id==='hostName')$('createBtn')?.click()});
 
-S=load()||sample();
-if(S.phase==='setup')S.phase='plan';
+/* ---------- start ---------- */
+S=sample();
+const q=new URLSearchParams(location.search).get('join');
+if(q&&fbReady){U.modal='join';U.joinCode=q.toUpperCase().slice(0,5)}
 render();
 }
 </script>
