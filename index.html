@@ -350,9 +350,11 @@ const FBC=window.FIREBASE_CONFIG;
 const fbReady=!!(FBC&&window.firebase&&firebase.initializeApp);
 let db=null,authP=null,gameRef=null,connected=true;
 if(fbReady){
-  firebase.initializeApp(FBC);db=firebase.database();
-  const auth=firebase.auth();
-  if(new URLSearchParams(location.search).has('testplayer'))auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  /* ?testplayer opens a separate login that lasts only for this tab, so one computer can test as two players */
+  const tp=new URLSearchParams(location.search).has('testplayer');
+  const app=firebase.initializeApp(FBC,tp?'testplayer':'[DEFAULT]');db=app.database();
+  const auth=app.auth();
+  if(tp)auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
   authP=new Promise((res,rej)=>{const off=auth.onAuthStateChanged(u=>{if(u){off();res(u.uid)}else auth.signInAnonymously().catch(rej)})});
   db.ref('.info/connected').on('value',s=>{connected=!!s.val();if(isOnline())renderTop()});
 }
