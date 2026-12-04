@@ -169,7 +169,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .lb li{display:grid;grid-template-columns:3ch minmax(0,1fr) auto auto;gap:14px;align-items:center;background:#ffffff0f;border-radius:10px;padding:10px 16px;font-size:clamp(17px,1.6vw,24px)}
 .lb .pl{font-weight:600;opacity:.7}
 .lb .cash{font-weight:600;white-space:nowrap}
-.st-ok{color:#9be29f;font-size:15px;white-space:nowrap}.st-wait{opacity:.6;font-size:15px;white-space:nowrap}
+.st-ok{color:#9be29f;font-size:15px;white-space:nowrap}.panel .override{width:100%;margin-top:10px;color:#fff;border-color:#ffffff66;background:transparent}.st-wait{opacity:.6;font-size:15px;white-space:nowrap}
 .panel{background:#ffffff12;border-radius:16px;padding:18px;display:grid;gap:12px}
 .panel .code{font-size:clamp(40px,5vw,72px);color:var(--gold)}
 .panel .lbl{color:#f3f6ecbb}
@@ -238,7 +238,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <h3 style="margin-top:16px">Playing online</h3>
       <ul>
         <li>The <b>host</b> starts a game and puts the leaderboard on a big screen. Everyone joins with the code on their own phone or computer.</li>
-        <li>Players plan their farm and press <b>I'm done planning</b>. Only the host can harvest and start the next year.</li>
+        <li>Players plan their farm and press <b>I'm done planning</b>. After the harvest, everyone presses <b>Ready</b>. The host harvests and starts the next year once every farm is ready, or skips the wait; then whatever a farm has planned so far is locked in.</li>
         <li>Games are saved online, so you can stop and pick up again another day on the same device.</li>
       </ul>
     </div>
@@ -458,6 +458,7 @@ async function joinGame(code,name){
     await openGame(code);
   }catch(e){fbErr(e)}
 }
+function setReady(v){db.ref(gpath('farms',S.me,'plan','ready')).set(!!v).catch(fbErr)}
 function pushPlan(f){
   if(!isOnline()||f.id!==S.me)return;
   db.ref(gpath('farms',f.id,'plan')).set({name:f.name,fields:f.fields,hens:f.hens,ready:!!f.ready}).catch(fbErr);
@@ -481,7 +482,7 @@ function harvest(){
   }
   const up={'meta/weather':w,'meta/wDeck':wDeck,'meta/phase':'results'};
   for(const f of S.farms){const r=harvestFarm(f,w,S.market,S.year);
-    up[`farms/${f.id}/state`]={cash:r.cash,wells:r.wells,barn:r.barn,hist:r.hist,res:r.res,last:r.last,joined:f.joined||0}}
+    up[`farms/${f.id}/state`]={cash:r.cash,wells:r.wells,barn:r.barn,hist:r.hist,res:{...r.res,forced:!f.ready},last:r.last,joined:f.joined||0};up[`farms/${f.id}/plan/ready`]=false}
   U.confirmHarvest=false;
   db.ref('games/'+S.code).update(up).catch(fbErr);
 }
@@ -600,7 +601,10 @@ function render(){
     if(!on)act=S.phase==='plan'?`<div class="row"><button class="big" id="harvestBtn">Harvest Year ${S.year}${S.farms.length>1?' for all farms':''}</button></div>`:'';
     else if(f.id===S.me&&S.phase==='plan'){
       const n=S.farms.filter(z=>z.ready).length;
-      act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyBtn">${f.ready?"Done ✓ (tap to keep planning)":"I'm done planning"}</button></div><p class="note">The host harvests when everyone is ready. ${n} of ${S.farms.length} farms done.</p>`;
+      act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyBtn">${f.ready?"Done ✓ (tap to keep planning)":"I'm done planning"}</button></div><p class="note">The host harvests when everyone is done. ${n} of ${S.farms.length} farms done. If the host skips the wait, whatever you have planned so far is locked in.</p>`;
+    }else if(f.id===S.me&&S.phase==='results'){
+      const n=S.farms.filter(z=>z.ready).length;
+      act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyNext">${readyLabel(f)}</button></div><p class="note">${n} of ${S.farms.length} farms ready.</p>`;
     }
     $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.map(i=>`<tr><td>${i.l}</td><td>${money(i.v)}</td></tr>`).join('')||'<tr><td>Nothing planted yet</td><td>$0</td></tr>'}<tr class="tot"><td>Total spent</td><td>${money(p.total)}</td></tr></table>`
       +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
@@ -613,6 +617,7 @@ function render(){
   renderModal();
   if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus();try{e.setSelectionRange(keep.s,keep.s)}catch(_){}}}
 }
+const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
 /* the host's big screen: leaderboard on the left, code + this year's cards + controls on the right */
 function renderStage(){
@@ -620,7 +625,8 @@ function renderStage(){
   const fs=[...S.farms].sort((a,b)=>val(b)-val(a));
   const n=fs.length,ready=fs.filter(f=>f.ready).length;
   const chg=f=>{if(S.phase!=='results'||!f.res)return '';const d=f.res.after-f.res.before;return `<span class="chg">${d>=0?'▲ +':'▼ '}${money(d)} this year</span>`};
-  const status=f=>S.phase==='plan'?(f.ready?'<span class="st-ok">Done ✓</span>':'<span class="st-wait">Planning…</span>'):chg(f);
+  const status=f=>S.phase==='plan'?(f.ready?'<span class="st-ok">Done ✓</span>':'<span class="st-wait">Planning…</span>'):S.phase==='results'?chg(f)+(f.ready?' <span class="st-ok">Ready ✓</span>':' <span class="st-wait">Not ready</span>'):'';
+  const wait=k=>`Waiting for ${k} farm${k>1?'s':''}…`;
   const pod=(f,place)=>f?`<div class="pod p${place}"><div class="medal">${place}</div><div class="nm">${esc(f.name)}</div><div class="cash">${money(val(f))}</div>${status(f)}</div>`:`<div class="pod p${place}" style="opacity:.35"><div class="medal">${place}</div><div class="nm">–</div></div>`;
   const title=fin?(n&&val(fs[0])>=0?`${esc(fs[0].name)} wins!`:'Game over'):S.phase==='results'?`Standings after Year ${S.year}`:`Year ${S.year} of ${Y()}: leaderboard`;
   const left=`<div><h2>${title}</h2>${fin?`<p>Every farm paid the bank ${money(PAYBACK)}. This is what's left.</p>`:''}
@@ -632,12 +638,14 @@ function renderStage(){
   let mid='',btn='';
   if(S.phase==='plan'){
     mid=news+`<p>${ready} of ${n} farm${n===1?'':'s'} done planning.</p>`;
-    btn=U.confirmHarvest&&ready<n?`<p class="warn">${n-ready} farm${n-ready>1?'s are':' is'} still planning. Harvest anyway?</p><div class="row"><button class="big" id="harvestBtn">Yes, harvest Year ${S.year}</button><button class="ghost" id="cancelHarvest">Wait</button></div>`
-      :`<button class="big" id="harvestBtn" ${n?'':'disabled'}>Harvest Year ${S.year}</button>`;
+    btn=`<button class="big" id="harvestBtn" ${n&&ready===n?'':'disabled'}>${n&&ready<n?wait(n-ready):`Harvest Year ${S.year}`}</button>`
+      +(n&&ready<n?`<button class="ghost override" id="forceHarvest">Skip the wait: harvest now</button><p class="note">Farms that aren't done get locked in with what they have planned so far.</p>`:'');
   }else if(S.phase==='results'){
     const w=WX[S.weather];
     mid=`<div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card, Year ${S.year}</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>`+news;
-    btn=`<button class="big" id="nextBtn">${S.year>=Y()?'Pay back the bank and finish':`Start Year ${S.year+1}`}</button>`;
+    mid+=`<p>${ready} of ${n} farm${n===1?'':'s'} ready.</p>`;
+    btn=`<button class="big" id="nextBtn" ${ready===n?'':'disabled'}>${ready<n?wait(n-ready):S.year>=Y()?'Pay back the bank and finish':`Start Year ${S.year+1}`}</button>`
+      +(ready<n?`<button class="ghost override" id="forceNext">Skip the wait: ${S.year>=Y()?'finish now':`start Year ${S.year+1} now`}</button>`:'');
   }else{
     mid=`<p>The game ended after Year ${S.year}. Press <b>+3 years</b> at the top to keep playing.</p>`;
     btn=`<button class="big" id="menuBtn2">Back to the menu</button>`;
@@ -658,7 +666,7 @@ function farmResult(f,key){
   const m=MK[S.market],r=f.res,show=!S.math||U.rev[key];
   if(!r)return `<div class="res"><h3>${esc(f.name)}</h3><p class="note">Joined after this harvest.</p></div>`;
   const mine=!isOnline()||f.id===S.me;
-  return `<div class="res"><h3>${esc(f.name)}</h3>${resultsTable(f,show,m)}
+  return `<div class="res"><h3>${esc(f.name)}</h3>${r.forced&&isOnline()?`<p class="warn">The host harvested before ${mine?'you':'this farm'} pressed done, so the plan so far was locked in.</p>`:''}${resultsTable(f,show,m)}
     ${show?`<p>Cash: ${money(r.before)} − ${money(r.spent)} + ${money(r.income)} = <b class="${r.after>=r.before?'pos':'negc'}">${money(r.after)}</b></p>`
       :mine?`<div class="mathbox"><label for="ans${key}">Total income for ${esc(f.name)}:</label><input id="ans${key}" type="text" inputmode="numeric" placeholder="e.g. 9500"><button class="ghost" data-check="${key}">Check</button>${(U.tries[key]||0)>=2?`<button class="lnk" data-show="${key}">Show answer</button>`:''}${U.tries[key]?'<span class="negc">Not quite. Multiply each cost by its multiplier, then add.</span>':''}</div>`
       :`<p class="note">Income hidden until ${esc(f.name)} works it out. <button class="lnk" data-show="${key}">Show it</button></p>`}</div>`;
@@ -708,7 +716,8 @@ function renderModal(){
     const list=on&&!S.host?S.farms.filter(f=>f.id===S.me):S.farms;
     let foot;
     if(!on||S.host)foot=`<div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=Y()?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>${on?'<button class="lnk" id="hideRes">Look at the farms first</button>':''}`;
-    else foot=`<p class="note" style="margin-top:18px">Waiting for the host to ${S.year>=Y()?'finish the game':`start Year ${S.year+1}`}.</p><button class="ghost" id="hideRes">Back to my farm</button>`;
+    else{const me=S.farms.find(z=>z.id===S.me),n=S.farms.filter(z=>z.ready).length;
+      foot=`<div class="row" style="margin-top:18px">${me?`<button class="big${me.ready?' done':''}" id="readyNext">${readyLabel(me)}</button>`:''}<button class="ghost" id="hideRes">Back to my farm</button></div><p class="note">${n} of ${S.farms.length} farms ready. The host ${S.year>=Y()?'finishes the game':`starts Year ${S.year+1}`} when everyone is ready.</p>`}
     h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>
       <div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>
       <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
@@ -751,13 +760,14 @@ document.addEventListener('click',e=>{
     case 'readyBtn':f.ready=!f.ready;commit(f);break;
     case 'harvestBtn':{
       if(!isOnline()){const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
-      const notReady=S.farms.filter(x=>!x.ready).length;
-      if(notReady&&!U.confirmHarvest){U.confirmHarvest=true;render();break}
+      if(S.farms.some(x=>!x.ready))break;
       harvest();break}
-    case 'cancelHarvest':U.confirmHarvest=false;render();break;
+    case 'forceHarvest':harvest();break;
+    case 'forceNext':nextYear();break;
+    case 'readyNext':{const me=S.farms.find(z=>z.id===S.me);if(me)setReady(!me.ready);break}
     case 'addYearsBtn':U.confirmEnd=false;addYears();break;
     case 'endBtn':if(!U.confirmEnd){U.confirmEnd=true;renderTop();setTimeout(()=>{if(U.confirmEnd){U.confirmEnd=false;renderTop()}},5000)}else endGame();break;
-    case 'nextBtn':nextYear();break;
+    case 'nextBtn':if(isOnline()&&S.farms.some(x=>!x.ready))break;nextYear();break;
     case 'hideRes':U.hideRes=`${S.code||'L'}-${S.year}`;renderModal();break;
     case 'hideFinal':U.hideRes=`${S.code||'L'}-final`;renderModal();break;
     case 'copyBtn':{const l=joinLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Join link copied.'),()=>{const r=document.createRange();r.selectNodeContents($('jl'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Link selected. Press Ctrl+C to copy.')});break}
