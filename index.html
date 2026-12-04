@@ -342,7 +342,7 @@ function sample(){
 }
 const saveLocal=()=>{if(S&&S.mode==='local'&&!S.sample)store.set('tfg-local',S)};
 const myGames=()=>store.get('tfg-games')||[];
-function rememberGame(code,role,name){const g=myGames().filter(x=>x.code!==code);g.unshift({code,role,name,t:Date.now()});store.set('tfg-games',g.slice(0,8))}
+function rememberGame(code,role,name){if(new URLSearchParams(location.search).has('testplayer'))return;const g=myGames().filter(x=>x.code!==code);g.unshift({code,role,name,t:Date.now()});store.set('tfg-games',g.slice(0,8))}
 function forgetGame(code){store.set('tfg-games',myGames().filter(x=>x.code!==code))}
 
 /* ---------- Firebase ---------- */
