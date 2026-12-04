@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prairie Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom game, warm and clear
+   IDEA a farm seen from the air beside the family's ledger book
+   PICTURE the field map: each field drawn as its crop or herd from above
+   COLOUR white ground, hedgerow green band, wheat gold for money, barn red for the harvest
+   TYPE Zilla Slab display + Work Sans text
+   LAYOUT map left, ledger right on a laptop; title, map, ledger stacked on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10160f);--ink:light-dark(#18200f,#eef2e8);--soft:light-dark(#5b6450,#a9b39d);--line:light-dark(#dfe3d6,#2c3628);--panel:light-dark(#f4f6ef,#182116);--green:#1f4d2b;--gold:#e0a526;--red:#c2361f;--road:light-dark(#b59a6c,#5d4c33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zilla Slab",Georgia,serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{background:var(--green);color:#f3f6ec;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top .farm{opacity:.85;font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 22px;margin-left:auto;align-items:center}
+.stat small{display:block;font-size:13px;opacity:.8}
+.stat b{font:700 24px "Zilla Slab",serif;white-space:nowrap}
+.stat b.money{color:var(--gold)}
+.dots{display:flex;gap:5px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #f3f6ec;display:block}
+.dots i.on{background:var(--gold);border-color:var(--gold)}
+.dots i.now{background:#f3f6ec}
+.tbtn{background:transparent;border:1.5px solid #f3f6ec88;border-radius:8px;padding:8px 12px;min-height:44px;font-size:14px;color:#f3f6ec}
+.tbtn[aria-pressed=true]{background:var(--gold);color:#1a1a1a;border-color:var(--gold)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(4vw,16px) 0}
+.tab{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;min-height:44px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding:16px max(4vw,16px) 28px;max-width:1280px;margin:0 auto}
+.map{background:var(--road);padding:8px;border-radius:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.field{position:relative;border:0;padding:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:#7a5236;box-shadow:inset 0 0 0 1px #0003}
+.field svg{display:block;width:100%;height:100%}
+.field.sel{outline:4px solid var(--gold);outline-offset:-4px}
+.field .cap{position:absolute;left:6px;right:6px;bottom:6px;background:#ffffffe8;color:#18200f;border-radius:6px;padding:3px 7px;font-size:13px;line-height:1.3;text-align:left;display:flex;justify-content:space-between;gap:6px}
+.field .cap b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .cap span{white-space:nowrap;color:#5b6450}
+.field .tag{position:absolute;top:6px;left:6px;background:var(--green);color:#fff;font-size:13px;border-radius:5px;padding:1px 7px}
+.field .tag.rent{background:#6b4a2b}
+.field .ins{position:absolute;top:6px;right:6px;background:#fff;color:var(--green);font-size:13px;border-radius:5px;padding:1px 7px;font-weight:600}
+.add{border:3px dashed #ffffffb0;background:transparent;border-radius:8px;aspect-ratio:1;color:#fff;font-weight:600;display:grid;place-content:center;text-align:center;padding:8px}
+.add small{display:block;font-weight:400}
+.yard{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chip{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.chip svg{width:34px;height:34px;flex:none}
+.step{display:inline-flex;align-items:center;gap:4px}
+.step button{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:18px;line-height:1}
+.step output{min-width:2ch;text-align:center;font-weight:600}
+.side{display:grid;gap:16px;align-content:start}
+@media(min-width:901px){.side{position:sticky;top:12px}}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:24px;margin-bottom:4px}
+.card h3{font-size:19px;margin-bottom:6px}
+.news{border-left:6px solid var(--gold)}
+.news p{margin:4px 0 0;color:var(--soft)}
+.news .fx{color:var(--ink);font-weight:600}
+.lbl{font-size:13px;color:var(--soft);margin:0 0 2px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:10px 0}
+.opt{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;text-align:left;min-height:52px;line-height:1.25}
+.opt b{display:block;font-weight:600;font-size:15px}
+.opt span{font-size:13px;color:var(--soft);white-space:nowrap}
+.opt[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.grp{font-size:13px;color:var(--soft);margin:10px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.check{display:flex;gap:8px;align-items:center;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--green)}
+.lnk{background:none;border:0;color:var(--red);text-decoration:underline;padding:8px 0}
+.ledger{width:100%;border-collapse:collapse;font-size:15px}
+.ledger td{padding:5px 0;border-bottom:1px solid var(--line)}
+.ledger td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ledger tr.tot td{border-bottom:0;font-weight:600;padding-top:8px}
+.left{font:700 34px "Zilla Slab",serif;white-space:nowrap}
+.left.neg{color:var(--red)}
+.big{width:100%;background:var(--red);color:#fff;border:0;border-radius:12px;padding:14px;font:700 22px "Zilla Slab",serif;min-height:56px}
+.big:hover{filter:brightness(1.08)}
+.ghost{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
+.note{font-size:14px;color:var(--soft);margin:6px 0 0}
+.rules{background:var(--green);color:#eef2e8;padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.rules .in{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.rules h2{font-size:30px;grid-column:1/-1}
+.rules h3{font-size:20px;color:var(--gold);margin-bottom:6px}
+.rules ul,.rules ol{margin:0;padding-left:20px}
+.rules li{margin:3px 0}
+.price{width:100%;border-collapse:collapse;font-size:15px}
+.price td,.price th{padding:4px 0;border-bottom:1px solid #ffffff26;text-align:left}
+.price td:last-child{text-align:right;white-space:nowrap}
+.price th{color:var(--gold);font-weight:600;padding-top:10px}
+.veil{position:fixed;inset:0;background:#0b120acc;display:grid;place-items:start center;overflow-y:auto;padding:24px 12px;z-index:9}
+.modal{background:var(--bg);color:var(--ink);border-radius:16px;max-width:880px;width:100%;padding:clamp(16px,3vw,28px)}
+.modal h2{font-size:clamp(28px,4vw,40px)}
+.wx{background:linear-gradient(160deg,#2f5f8f,#1b3550);color:#fff;border-radius:14px;padding:18px;margin:14px 0;animation:flip .6s ease-out}
+@keyframes flip{from{transform:rotateX(70deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.wx{animation:none}}
+.wx h3{font-size:28px}
+.wx p{margin:6px 0 12px;opacity:.9}
+.mults{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}
+.mults div{background:#ffffff1f;border-radius:8px;padding:5px 9px;font-size:14px;display:flex;justify-content:space-between;gap:6px}
+.mults b{font-variant-numeric:tabular-nums}
+.res{margin-top:18px}
+.scroll{overflow-x:auto}
+.rt{width:100%;border-collapse:collapse;font-size:15px}
+.rt th,.rt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.rt th:first-child,.rt td:first-child{text-align:left;white-space:normal}
+.rt th{font-size:13px;color:var(--soft);font-weight:500}
+.rt tr.tot td{font-weight:700;border-bottom:0}
+.pos{color:#2f7d32}.negc{color:var(--red)}
+.mathbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--panel);padding:10px;border-radius:10px}
+.mathbox input{font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;width:12em;background:var(--bg);color:var(--ink)}
+.board{display:grid;gap:8px;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(7em,12em) minmax(0,1fr) auto;gap:10px;align-items:center}
+.bar i{display:block;height:22px;background:var(--gold);border-radius:4px}
+.bar i.neg{background:var(--red)}
+.setup label{display:block;margin-top:10px;font-size:14px;color:var(--soft)}
+.setup input[type=text]{font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;width:100%;background:var(--bg);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;max-width:92vw}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.map{gap:5px;padding:5px}.field .cap{font-size:12px;left:3px;right:3px;bottom:3px;padding:2px 4px}.field .cap span{display:none}.stats{margin-left:0}.rt{font-size:13px}.rt th,.rt td{padding:5px 4px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Prairie Ledger</h1><div class="farm" id="farmName"></div></div>
+  <div class="stats">
+    <div class="stat"><small id="yearLbl">Year</small><div class="dots" id="dots"></div></div>
+    <div class="stat"><small>Cash</small><b class="money" id="cashTop"></b></div>
+    <div class="stat"><small>Bank loan due after Year 5</small><b>$22,000</b></div>
+    <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
+    <button class="tbtn" id="newBtn">New game</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Farms"></nav>
+<main class="main">
+  <section>
+    <div class="map" id="map" aria-label="Your fields"></div>
+    <div class="yard" id="yard"></div>
+    <p class="note" id="sample"></p>
+  </section>
+  <aside class="side">
+    <div class="card news" id="news"></div>
+    <div class="card" id="editor"></div>
+    <div class="card" id="ledger"></div>
+  </aside>
+</main>
+<section class="rules">
+  <div class="in">
+    <h2>How to play</h2>
+    <div>
+      <h3>Your family farm</h3>
+      <ul>
+        <li>The bank lends you <b>$20,000</b>. After Year 5 you pay back <b>$22,000</b> (loan plus interest).</li>
+        <li>You own <b>3 fields</b>. Rent more for <b>$800 a field</b> each year, as many as you can afford.</li>
+        <li>One crop per field. Or make it a pasture: up to <b>3 cattle</b>, no crops.</li>
+        <li>Laying hens live in the hen house and need no field.</li>
+        <li>From Year 2, living costs take <b>$4,000</b> at the start of each year.</li>
+        <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>A year on the farm</h3>
+      <ol>
+        <li><b>Market news</b> is read before you plant, so you can plan for it.</li>
+        <li>Plant fields, stock pastures, buy wells, a milk barn or insurance.</li>
+        <li><b>Harvest:</b> a weather card is drawn. Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news.</li>
+        <li>Your cash carries into next year. Most cash after the loan is repaid wins.</li>
+      </ol>
+      <h3 style="margin-top:16px">New tools</h3>
+      <ul>
+        <li><b>Wells</b> ($1,500) are needed for irrigated crops: one per irrigated field. You keep them forever.</li>
+        <li><b>Milk barn</b> ($4,000, once) is needed for dairy cows.</li>
+        <li><b>Crop insurance</b> ($300 a field) means that field's multiplier can't drop below ×1.</li>
+        <li><b>Do the math</b> mode hides each farm's income until the team works it out.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Prices</h3>
+      <table class="price" id="prices"></table>
+    </div>
+  </div>
+</section>
+<div id="modal"></div>
+<script>
+{
+const K=['wheat','barley','sun','canola','potato','corn','hay','beef','dairy','hens'];
+const P={
+ wheat:{n:'Wheat',c:1000,t:'dry'},barley:{n:'Barley',c:800,t:'dry'},sun:{n:'Sunflowers',c:1200,t:'dry'},canola:{n:'Canola',c:1400,t:'dry'},
+ potato:{n:'Potatoes',c:2500,t:'wet'},corn:{n:'Sweet corn',c:2000,t:'wet'},hay:{n:'Hay',c:1500,t:'wet'},
+ beef:{n:'Beef cattle',c:1200,t:'herd'},dairy:{n:'Dairy cows',c:1000,t:'herd'},hens:{n:'Laying hens',c:500,t:'coop'}};
+const RENT=800,WELL=1500,BARN=4000,INS=300,LIVING=4000,LOAN=20000,PAYBACK=22000,YEARS=5,MAXF=9,MAXH=8,HERD=3;
+const WX=[
+ {t:'Gentle year',d:'Rain when you want it, sun when you need it.',m:[3,3,3,3,3,3,3,3,3,2]},
+ {t:'Flash drought',d:'Six weeks without a cloud. Deep-rooted sunflowers shrug it off and wells keep irrigated fields alive.',m:[0,1,2,0,2,2,2,1,1,2]},
+ {t:'Soggy spring',d:'Planters stuck in the mud until June. Hay loves the wet.',m:[2,2,1,3,1,2,3,2,2,2]},
+ {t:'July hailstorm',d:'Ice the size of golf balls shreds everything above ground. Potatoes, safe underground, never notice.',m:[1,1,0,1,3,1,2,2,2,2]},
+ {t:'Heat dome',d:'Two weeks over 105°F. Sunflowers thrive; the animals suffer.',m:[1,1,3,1,1,1,1,0,1,0]},
+ {t:'Bumper year',d:'Every bin is full and the line at the grain elevator runs a mile.',m:[5,4,4,5,4,5,4,3,3,3]},
+ {t:'Early frost',d:'Snow on September 10th catches late crops still in the field.',m:[3,3,1,2,1,1,2,2,2,2]},
+ {t:'River flood',d:'The creek leaves its banks. Fields wash out and animals are lost. Insurance helps.',m:[.5,.5,.5,.5,.5,.5,.5,-1,-1,0]},
+ {t:'Grasshopper year',d:'Clouds of hoppers strip the hay fields. The hens have never eaten better.',m:[1,1,1,1,3,2,0,2,2,4]},
+ {t:'Wildfire smoke',d:'Hazy skies all summer cut the sunlight. Animals cough through August.',m:[2,2,2,2,2,2,2,1,2,1]},
+ {t:'Long warm autumn',d:'Harvest weather lasts into November. Nothing is lost in the field.',m:[4,4,3,4,3,4,4,3,3,3]},
+ {t:'Wet and wild',d:'Storms every week. Grass grows faster than the cows can eat it.',m:[3,4,2,3,2,3,5,3,3,2]}];
+const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
+const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
+const MK=[
+ {t:'Ethanol plant opens',d:'A new plant 20 miles away is buying every ear it can get.',fx:'Sweet corn +1 multiplier',mult:{corn:1}},
+ {t:'Chip factory contract',d:'A snack company signs every potato grower in the county.',fx:'+$600 per potato field',cash:f=>cropFields(f,'potato')*600},
+ {t:'Bird flu warning',d:'Egg buyers get nervous and prices sink.',fx:'Laying hens −2 multiplier',mult:{hens:-2}},
+ {t:'Cheese craze',d:'Everyone wants farmhouse cheese this year.',fx:'+$400 per dairy cow',cash:f=>heads(f,'dairy')*400},
+ {t:'Oilseed export deal',d:'Overseas buyers want sunflower and canola oil.',fx:'+$700 per sunflower or canola field',cash:f=>(cropFields(f,'sun')+cropFields(f,'canola'))*700},
+ {t:'Diesel price spike',d:'Every tractor trip costs more.',fx:'Pay $150 per field you use',cash:f=>-150*f.fields.filter(x=>x.use).length},
+ {t:'Grain glut',d:'Too much grain worldwide pushes prices down.',fx:'Wheat and barley −1 multiplier',mult:{wheat:-1,barley:-1}},
+ {t:'Combine breakdown',d:'Big harvests wear machines out.',fx:'Farms with 4 or more crop fields pay $2,500',cash:f=>f.fields.filter(x=>x.use&&P[x.use].t!=='herd').length>=4?-2500:0},
+ {t:'County fair season',d:'Show steers sell for top dollar.',fx:'+$300 per beef animal',cash:f=>heads(f,'beef')*300},
+ {t:'Quiet market',d:'Prices hold steady all year.',fx:'No change'},
+ {t:'Drought relief check',d:'The state sends every farm a little help.',fx:'Every farm gets $1,500',cash:()=>1500},
+ {t:'Craft brewery boom',d:'Local breweries pay a premium for malting barley.',fx:'Barley +2 multiplier',mult:{barley:2}}];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(v<0?'−$':'$')+Math.abs(Math.round(v)).toLocaleString('en-US');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const deck=n=>shuffle([...Array(n).keys()]);
+const emptyFields=()=>[0,1,2].map(()=>({own:true,use:null,n:0,ins:false}));
+const newFarm=name=>({name,cash:LOAN,wells:0,barn:false,fields:emptyFields(),hens:0,hist:[],last:null,res:null,rev:false,tries:0});
+
+let S;
+function fresh(names,math){
+  const s={farms:names.map(newFarm),year:1,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:null,phase:'plan',active:0,sel:0,math:!!math,sample:false};
+  s.market=s.mDeck.pop();return s;
+}
+function sample(){
+  const s=fresh(['Cedar Creek Farm'],false);s.sample=true;
+  const f=s.farms[0];
+  f.fields[0]={own:true,use:'wheat',n:0,ins:false};
+  f.fields[1]={own:true,use:'sun',n:0,ins:true};
+  f.fields[2]={own:true,use:'beef',n:3,ins:false};
+  f.fields.push({own:false,use:'hay',n:0,ins:false});
+  f.hens=2;s.sel=1;
+  return s;
+}
+function save(){try{localStorage.setItem('prairie-ledger',JSON.stringify(S))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('prairie-ledger'));if(d&&d.farms&&d.farms.length)return d}catch(e){}return null}
+
+function plan(f){
+  const it=[];let irr=0,dairy=0,ins=0;
+  for(const x of f.fields){
+    if(!x.use)continue;const p=P[x.use];
+    if(p.t==='wet')irr++;
+    if(x.use==='dairy')dairy+=x.n;
+    if(p.t==='herd')it.push({l:`${p.n} ×${x.n}`,v:p.c*x.n,k:x.use,u:x.n});
+    else{it.push({l:p.n,v:p.c,k:x.use,u:1});if(x.ins)ins++}
+  }
+  if(f.hens)it.push({l:`Laying hens ×${f.hens}`,v:f.hens*P.hens.c,k:'hens',u:f.hens});
+  const rented=f.fields.filter(x=>!x.own).length;
+  if(rented)it.push({l:`Rent ×${rented}`,v:rented*RENT});
+  const nw=Math.max(0,irr-f.wells);
+  if(nw)it.push({l:`New wells ×${nw}`,v:nw*WELL});
+  const nb=dairy>0&&!f.barn;
+  if(nb)it.push({l:'Milk barn',v:BARN});
+  if(ins)it.push({l:`Crop insurance ×${ins}`,v:ins*INS});
+  return{it,total:it.reduce((a,b)=>a+b.v,0),nw,nb};
+}
+
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function tryChange(f,fn){
+  const before=JSON.stringify(f);fn();
+  if(plan(f).total>f.cash&&plan(f).total>plan(JSON.parse(before)).total){Object.assign(f,JSON.parse(before));toast('Not enough cash for that.');return false}
+  S.sample=false;return true;
+}
+
+/* field drawings, seen from above */
+function rnd(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+function cow(x,y,body,spots){
+  let g=`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="3" rx="13" ry="3" fill="#0003"/>`;
+  g+=`<path d="M-9 0v6M-5 0v6M5 0v6M9 0v6" stroke="#2a1a10" stroke-width="2"/>`;
+  g+=`<ellipse cx="0" cy="-4" rx="13" ry="7.5" fill="${body}" stroke="#2a1a10" stroke-width="1"/>`;
+  if(spots)g+=`<ellipse cx="-4" cy="-6" rx="4" ry="3" fill="#222"/><ellipse cx="6" cy="-2" rx="3" ry="2.5" fill="#222"/>`;
+  g+=`<circle cx="14" cy="-9" r="5.5" fill="${body}" stroke="#2a1a10" stroke-width="1"/><circle cx="16" cy="-10" r="1" fill="#111"/><path d="M-13 -5l-4 4" stroke="#2a1a10" stroke-width="1.5"/></g>`;
+  return g;
+}
+function tile(x,i){
+  const r=rnd(i*977+13);let g='';const k=x.use;
+  if(!k){g+=`<rect width="100" height="100" fill="#7a5236"/>`;for(let y=6;y<100;y+=11)g+=`<path d="M0 ${y}h100" stroke="#5e3d27" stroke-width="4"/>`}
+  else if(k==='wheat'||k==='barley'){const b=k==='wheat'?['#c9952a','#f0c75a']:['#cdb66d','#f1e4ae'];g+=`<rect width="100" height="100" fill="${b[0]}"/>`;for(let y=8;y<100;y+=9)for(let x0=2;x0<100;x0+=7)g+=`<path d="M${x0+r()*2} ${y+5}l2 -8" stroke="${b[1]}" stroke-width="2.2" stroke-linecap="round"/>`}
+  else if(k==='canola'){g+=`<rect width="100" height="100" fill="#e3d21c"/>`;for(let n=0;n<70;n++)g+=`<circle cx="${r()*100}" cy="${r()*100}" r="${1+r()*1.6}" fill="${n%3?'#fff38a':'#8fae32'}"/>`}
+  else if(k==='sun'){g+=`<rect width="100" height="100" fill="#3d6c2a"/>`;for(let y=9;y<100;y+=16)for(let x0=9;x0<100;x0+=16)g+=`<circle cx="${x0}" cy="${y}" r="6.5" fill="#f4c21a"/><circle cx="${x0}" cy="${y}" r="2.6" fill="#6b3d16"/>`}
+  else if(k==='potato'){g+=`<rect width="100" height="100" fill="#6b4a30"/>`;for(let y=8;y<100;y+=13)for(let x0=6;x0<100;x0+=11)g+=`<circle cx="${x0+(y%2)*3}" cy="${y}" r="4.6" fill="#3f8a3c"/>`}
+  else if(k==='corn'){g+=`<rect width="100" height="100" fill="#2c6a2b"/>`;for(let x0=3;x0<100;x0+=9)g+=`<rect x="${x0}" y="0" width="4" height="100" fill="#4f9a3c"/>`;for(let n=0;n<26;n++)g+=`<circle cx="${5+Math.floor(r()*11)*9}" cy="${r()*100}" r="1.6" fill="#ead66a"/>`}
+  else if(k==='hay'){g+=`<rect width="100" height="100" fill="#93b84c"/>`;for(let y=-100;y<100;y+=12)g+=`<path d="M0 ${y}l100 100" stroke="#a9cb62" stroke-width="5"/>`;[[24,30],[66,22],[44,66],[78,72]].forEach(([a,b])=>g+=`<circle cx="${a+2}" cy="${b+3}" r="10" fill="#0003"/><circle cx="${a}" cy="${b}" r="10" fill="#d9b45a" stroke="#a88433" stroke-width="2"/><circle cx="${a}" cy="${b}" r="4.5" fill="none" stroke="#a88433" stroke-width="1.5"/>`)}
+  else{g+=`<rect width="100" height="100" fill="#6fa443"/>`;for(let n=0;n<30;n++){const a=r()*100,b=r()*100;g+=`<path d="M${a} ${b}l2 -4M${a+3} ${b}l0 -5" stroke="#4d8a2e" stroke-width="1.4"/>`}
+    const pos=[[34,30],[66,52],[34,74]];for(let n=0;n<x.n;n++)g+=cow(pos[n][0],pos[n][1],k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
+}
+const barnIco=`<svg viewBox="0 0 34 34"><path d="M4 15L17 5l13 10v15H4z" fill="#c2361f"/><path d="M4 15L17 5l13 10" fill="none" stroke="#7d1f10" stroke-width="2"/><rect x="12" y="19" width="10" height="11" fill="#fff"/><path d="M12 19l10 11M22 19l-10 11" stroke="#c2361f" stroke-width="1.5"/></svg>`;
+const wellIco=`<svg viewBox="0 0 34 34"><ellipse cx="17" cy="26" rx="11" ry="4" fill="#5a7fa8"/><rect x="6" y="16" width="22" height="10" fill="#8b8b8b"/><path d="M6 16h22" stroke="#666" stroke-width="2"/><path d="M9 16V6h16v10M7 6h20" stroke="#5e3d27" stroke-width="2.5" fill="none"/><path d="M17 6v8" stroke="#333"/></svg>`;
+const henIco=`<svg viewBox="0 0 34 34"><ellipse cx="16" cy="20" rx="10" ry="8" fill="#f4f1ea" stroke="#5e3d27"/><circle cx="24" cy="12" r="5" fill="#f4f1ea" stroke="#5e3d27"/><path d="M23 6.5l1.5 2 1.5-2" fill="#c2361f" stroke="#c2361f"/><path d="M29 12l3 1-3 1z" fill="#e0a526"/><circle cx="25" cy="11" r="1" fill="#111"/><path d="M14 28v4M18 28v4" stroke="#e0a526" stroke-width="1.5"/></svg>`;
+
+function render(){
+  const f=S.farms[S.active],p=plan(f),left=f.cash-p.total;
+  $('farmName').textContent=f.name;
+  $('yearLbl').textContent=`Year ${S.year} of ${YEARS}`;
+  $('dots').innerHTML=Array.from({length:YEARS},(_,i)=>`<i class="${i+1<S.year?'on':i+1===S.year?'now':''}"></i>`).join('');
+  $('cashTop').textContent=money(f.cash);
+  $('mathBtn').setAttribute('aria-pressed',S.math);
+  $('tabs').innerHTML=S.farms.length>1?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===S.active}" data-tab="${i}">${esc(x.name)} · ${money(x.cash-plan(x).total)} left</button>`).join(''):'';
+  $('map').innerHTML=f.fields.map((x,i)=>{const nm=x.use?P[x.use].n+(P[x.use].t==='herd'?` ×${x.n}`:''):'Fallow';
+    const val=x.use?(P[x.use].t==='herd'?P[x.use].c*x.n:P[x.use].c):0;
+    return `<button class="field${i===S.sel?' sel':''}" data-f="${i}" aria-label="Field ${i+1}: ${nm}">${tile(x,i)}<span class="tag${x.own?'':' rent'}">${x.own?'Owned':'Rented'}</span>${x.ins?'<span class="ins">Insured</span>':''}<span class="cap"><b>${nm}</b><span>${val?money(val):''}</span></span></button>`}).join('')
+    +(f.fields.length<MAXF?`<button class="add" id="rentBtn">+ Rent a field<small>${money(RENT)} this year</small></button>`:'');
+  $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk barn<br><small>${f.barn?'Built':p.nb?'Being built this year':'Not built ('+money(BARN)+')'}</small></span></div>`
+    +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
+    +`<div class="chip">${henIco}<span>Hen house<br><small>${money(P.hens.c)} a flock</small></span><span class="step"><button id="henM" aria-label="Fewer hens">−</button><output>${f.hens}</output><button id="henP" aria-label="More hens">+</button></span></div>`;
+  $('sample').textContent=S.sample?'Sample plan for Year 1. Change anything, or press New game to set up your own farms.':'';
+  const m=MK[S.market];
+  $('news').innerHTML=`<p class="lbl">Market news for Year ${S.year}</p><h2>${m.t}</h2><p>${m.d}</p><p class="fx">${m.fx}</p>${S.year>1?`<p class="note">Living costs of ${money(LIVING)} were paid this spring.</p>`:''}`;
+  const x=f.fields[S.sel];
+  if(x){const isCrop=x.use&&P[x.use].t!=='herd';
+    const opt=k=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${x.use===k}"><b>${q.n}</b><span>${sub}</span></button>`};
+    $('editor').innerHTML=`<p class="lbl">Field ${S.sel+1} · ${x.own?'owned':'rented for '+money(RENT)}</p><h2>${x.use?P[x.use].n:'Fallow'}</h2>`
+      +`<p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(opt).join('')}</div>`
+      +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once)</p><div class="opts">${['potato','corn','hay'].map(opt).join('')}</div>`
+      +`<p class="grp">Pasture (up to ${HERD} head, no crops)</p><div class="opts">${['beef','dairy'].map(opt).join('')}</div>`
+      +(x.use&&P[x.use].t==='herd'?`<div class="row">Head of cattle <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${x.n}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
+      +(isCrop?`<label class="check"><input type="checkbox" id="insBox" ${x.ins?'checked':''}> Insure this field (${money(INS)}): never below ×1</label>`:'')
+      +`<div class="row">${x.use?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${!x.own?'<button class="lnk" id="dropBtn">Give back this rented field</button>':''}</div>`;
+  }else $('editor').innerHTML='<h2>Pick a field</h2><p class="note">Tap a field on the map to plant it.</p>';
+  $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.map(i=>`<tr><td>${i.l}</td><td>${money(i.v)}</td></tr>`).join('')||'<tr><td>Nothing planted yet</td><td>$0</td></tr>'}<tr class="tot"><td>Total spent</td><td>${money(p.total)}</td></tr></table>`
+    +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
+    +(f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')
+    +`<div class="row"><button class="big" id="harvestBtn">Harvest Year ${S.year}${S.farms.length>1?' for all farms':''}</button></div>`;
+  $('prices').innerHTML=[['Dryland crops (per field)',['wheat','barley','sun','canola']],['Irrigated crops (per field)',['potato','corn','hay']],['Animals',['beef','dairy','hens']]].map(([h,ks])=>`<tr><th colspan="2">${h}</th></tr>`+ks.map(k=>`<tr><td>${P[k].n}${k==='hens'?' (flock)':P[k].t==='herd'?' (head)':''}</td><td>${money(P[k].c)}</td></tr>`).join('')).join('')
+    +`<tr><th colspan="2">Farm costs</th></tr><tr><td>Rent a field (per year)</td><td>${money(RENT)}</td></tr><tr><td>Well (keep forever)</td><td>${money(WELL)}</td></tr><tr><td>Milk barn (once)</td><td>${money(BARN)}</td></tr><tr><td>Crop insurance (per field)</td><td>${money(INS)}</td></tr><tr><td>Living costs from Year 2</td><td>${money(LIVING)}</td></tr>`;
+  renderModal();save();
+}
+
+function harvest(){
+  const w=S.wDeck.pop();S.weather=w;const m=MK[S.market];
+  for(const f of S.farms){
+    const p=plan(f),lines=[];
+    const mult=k=>{let v=WX[w].m[K.indexOf(k)]+((m.mult&&m.mult[k])||0);if(m.mult&&m.mult[k]&&P[k].t!=='herd')v=Math.max(0,v);return v};
+    for(const x of f.fields){if(!x.use)continue;const q=P[x.use];let v=mult(x.use);
+      if(q.t!=='herd'&&x.ins&&v<1)v=1;
+      const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':''),cost:q.c*u,m:v,inc:q.c*u*v})}
+    if(f.hens){const v=mult('hens');lines.push({l:`Laying hens ×${f.hens}`,cost:f.hens*P.hens.c,m:v,inc:f.hens*P.hens.c*v})}
+    const extra=m.cash?m.cash(f):0;
+    const income=lines.reduce((a,b)=>a+b.inc,0)+extra;
+    const before=f.cash;f.cash=before-p.total+income;f.wells+=p.nw;if(p.nb)f.barn=true;
+    f.res={lines,extra,spent:p.total,income,before,after:f.cash,other:p.it.filter(i=>!i.k)};
+    f.hist.push({year:S.year,cash:f.cash});
+    f.last={fields:JSON.parse(JSON.stringify(f.fields)),hens:f.hens};
+    f.rev=!S.math;f.tries=0;
+  }
+  S.phase='results';render();
+}
+function nextYear(){
+  if(S.year>=YEARS){S.phase='final';for(const f of S.farms)f.final=f.cash-PAYBACK;render();return}
+  S.year++;S.weather=null;S.phase='plan';
+  if(!S.mDeck.length)S.mDeck=deck(MK.length);if(!S.wDeck.length)S.wDeck=deck(WX.length);
+  S.market=S.mDeck.pop();
+  for(const f of S.farms){f.cash-=LIVING;f.fields=emptyFields();f.hens=0;f.res=null}
+  S.sel=0;S.active=0;render();scrollTo({top:0});
+}
+
+function renderModal(){
+  const el=$('modal');
+  if(S.phase==='results'){const w=WX[S.weather],m=MK[S.market];
+    el.innerHTML=`<div class="veil"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">Harvest, Year ${S.year}</h2>
+      <div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>
+      <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
+      ${S.farms.map((f,fi)=>{const r=f.res,show=f.rev;
+        return `<div class="res"><h3>${esc(f.name)}</h3><div class="scroll"><table class="rt"><tr><th>Item</th><th>Cost</th><th>Multiplier</th><th>Income</th></tr>
+        ${r.lines.map(l=>`<tr><td>${l.l}</td><td>${money(l.cost)}</td><td>×${l.m}</td><td>${show?money(l.inc):'?'}</td></tr>`).join('')}
+        ${r.other.map(o=>`<tr><td>${o.l}</td><td>${money(o.v)}</td><td></td><td></td></tr>`).join('')}
+        ${r.extra?`<tr><td>${m.t}</td><td></td><td></td><td>${show?money(r.extra):'?'}</td></tr>`:''}
+        <tr class="tot"><td>Totals</td><td>${money(r.spent)}</td><td></td><td>${show?money(r.income):'?'}</td></tr></table></div>
+        ${show?`<p>Cash: ${money(r.before)} − ${money(r.spent)} + ${money(r.income)} = <b class="${r.after>=r.before?'pos':'negc'}">${money(r.after)}</b></p>`
+          :`<div class="mathbox"><label for="ans${fi}">Total income for ${esc(f.name)}:</label><input id="ans${fi}" inputmode="numeric" placeholder="e.g. 9500"><button class="ghost" data-check="${fi}">Check</button>${f.tries>=2?`<button class="lnk" data-show="${fi}">Show answer</button>`:''}${f.tries?'<span class="negc">Not quite. Multiply each cost by its multiplier, then add.</span>':''}</div>`}</div>`}).join('')}
+      <div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=YEARS?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>
+      ${S.year<YEARS?`<p class="note">Next spring, living costs of ${money(LIVING)} come out first.</p>`:''}</div></div>`;
+  }else if(S.phase==='final'){const fs=[...S.farms].sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final)));
+    el.innerHTML=`<div class="veil"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">${fs[0].final>=0?esc(fs[0].name)+' wins':'A hard five years'}</h2>
+      <p>Each farm paid the bank ${money(PAYBACK)}. Here is what's left.</p>
+      <div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
+      <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:YEARS},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${f.hist.map(h=>`<td>${money(h.cash)}</td>`).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
+      <h3 style="margin-top:20px">Think it over</h3>
+      <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>Market news came before planting. How did it change what you grew?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
+      <div class="row"><button class="big" id="againBtn">Play again</button></div></div></div>`;
+  }else if(S.phase==='setup'){
+    const n=S.setupN||2;
+    el.innerHTML=`<div class="veil"><div class="modal setup" role="dialog" aria-modal="true" aria-labelledby="mh"><h2 id="mh">New game</h2>
+      <p>Each farm is one team. Everyone gets the same weather and market news.</p>
+      <div class="row">Number of farms <span class="step"><button id="nM" aria-label="Fewer farms">−</button><output>${n}</output><button id="nP" aria-label="More farms">+</button></span></div>
+      ${Array.from({length:n},(_,i)=>`<label for="fn${i}">Farm ${i+1} name</label><input type="text" id="fn${i}" maxlength="30" value="${esc((S.setupNames||[])[i]||['Cedar Creek Farm','Red Rock Ranch','Twin Oaks Farm','Sandhill Acres'][i])}">`).join('')}
+      <label class="check" style="color:var(--ink)"><input type="checkbox" id="mathSet" ${S.math?'checked':''}> Do the math: teams work out their own income</label>
+      <div class="row"><button class="big" id="startBtn">Start Year 1</button></div>
+      <button class="lnk" id="cancelSetup">Cancel</button></div></div>`;
+  }else el.innerHTML='';
+}
+
+function readNames(){const n=S.setupN||2;S.setupNames=Array.from({length:n},(_,i)=>{const e=$('fn'+i);return e?e.value:''})}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const f=S.farms[S.active];
+  if(t.dataset.tab){S.active=+t.dataset.tab;S.sel=0;render();return}
+  if(t.dataset.f){S.sel=+t.dataset.f;render();if(innerWidth<900)$('editor').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.use){const k=t.dataset.use;tryChange(f,()=>{const x=f.fields[S.sel];x.use=k;x.n=P[k].t==='herd'?Math.max(1,Math.min(x.n||1,HERD)):0;if(P[k].t==='herd')x.ins=false});render();return}
+  if(t.dataset.check){const i=+t.dataset.check,g=S.farms[i],v=parseFloat(($('ans'+i).value||'').replace(/[^0-9.\-]/g,''));
+    if(Math.abs(v-g.res.income)<1){g.rev=true;toast('Correct!')}else g.tries++;render();return}
+  if(t.dataset.show){S.farms[+t.dataset.show].rev=true;render();return}
+  switch(t.id){
+    case 'rentBtn':tryChange(f,()=>{f.fields.push({own:false,use:null,n:0,ins:false})})&&(S.sel=f.fields.length-1);render();break;
+    case 'dropBtn':f.fields.splice(S.sel,1);S.sel=Math.min(S.sel,f.fields.length-1);render();break;
+    case 'clearBtn':f.fields[S.sel]={...f.fields[S.sel],use:null,n:0,ins:false};render();break;
+    case 'herdM':{const x=f.fields[S.sel];if(x.n>1)x.n--;render();break}
+    case 'herdP':tryChange(f,()=>{const x=f.fields[S.sel];if(x.n<HERD)x.n++});render();break;
+    case 'henM':if(f.hens>0)f.hens--;render();break;
+    case 'henP':if(f.hens<MAXH)tryChange(f,()=>{f.hens++});else toast(`The hen house holds ${MAXH} flocks.`);render();break;
+    case 'replantBtn':{const L=f.last;const ok=tryChange(f,()=>{f.fields=JSON.parse(JSON.stringify(L.fields));f.hens=L.hens});if(!ok)toast("Not enough cash to replant last year's plan.");S.sel=0;render();break}
+    case 'harvestBtn':{const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
+    case 'nextBtn':nextYear();break;
+    case 'mathBtn':S.math=!S.math;render();break;
+    case 'newBtn':case 'againBtn':S.prev=S.phase;S.phase='setup';S.setupN=S.setupN||2;renderModal();break;
+    case 'nM':readNames();if(S.setupN>1)S.setupN--;renderModal();break;
+    case 'nP':readNames();if(S.setupN<4)S.setupN++;renderModal();break;
+    case 'cancelSetup':S.phase=S.prev&&S.prev!=='setup'?S.prev:'plan';render();break;
+    case 'startBtn':{readNames();const names=S.setupNames.map((x,i)=>x.trim()||`Farm ${i+1}`);S=fresh(names,$('mathSet').checked);render();scrollTo({top:0});break}
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='insBox'){const f=S.farms[S.active];tryChange(f,()=>{f.fields[S.sel].ins=e.target.checked});render()}});
+
+S=load()||sample();
+if(S.phase==='setup')S.phase='plan';
+render();
+}
+</script>
+</body>
+</html>
