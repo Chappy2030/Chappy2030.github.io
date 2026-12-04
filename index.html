@@ -672,7 +672,7 @@ function landingHTML(){
   const cont=[];
   if(lg&&lg.farms&&lg.phase!=='final')cont.push(`<button data-cont="local"><span><b>Continue on this device</b><br><small>${lg.farms.map(f=>esc(f.name)).join(', ')}</small></span><small>Year ${lg.year}</small></button>`);
   if(fbReady)games.forEach(g=>cont.push(`<button data-cont="${esc(g.code)}"><span><b>Game ${esc(g.code)}</b><br><small>${g.role==='host'?'You host'+(g.name?' and play as '+esc(g.name):''):'You play as '+esc(g.name)}</small></span><small>Rejoin</small></button>`));
-  return `<h2 id="mh">That Farm Game</h2><p class="note">by @chappywashere · Five years, one bank loan, and whatever the weather brings.</p>
+  return `<h2 id="mh">That Farm Game</h2><p class="note">by @chappywashere · Ten years, one bank loan, and whatever the weather brings.</p>
     ${cont.length?`<h3 style="margin-top:16px">Pick up where you left off</h3><div class="cont">${cont.join('')}</div>`:''}
     <div class="menu">
       <button class="mcard" id="goHost" ${fbReady?'':'disabled'}><b>Host a game</b><span>Show the leaderboard on a big screen. Players join with a code on their own devices, and you run the years.</span></button>
