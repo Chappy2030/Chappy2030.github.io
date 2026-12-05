@@ -55,6 +55,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .add{border:3px dashed #ffffffb0;background:transparent;border-radius:8px;aspect-ratio:1;color:#fff;font-weight:600;display:grid;place-content:center;text-align:center;padding:8px}
 .add small{display:block;font-weight:400}
 .yard{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ne{margin-top:14px}.ne svg{width:100%;height:auto;display:block}.ne select{width:100%;margin-top:4px}
 .chip{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
 .chip svg{width:34px;height:34px;flex:none}
 .step{display:inline-flex;align-items:center;gap:4px}
@@ -204,6 +205,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   <section>
     <div class="map" id="map" aria-label="Your fields"></div>
     <div class="yard" id="yard"></div>
+    <div class="card ne" id="ne"></div>
     <p class="note" id="sample"></p>
   </section>
   <aside class="side">
@@ -223,6 +225,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year, as many as you can afford.</li>
         <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
+        <li>Pick a <b>town in Nebraska</b> for your farm, one farm per town. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year.</li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
         <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
       </ul>
@@ -284,6 +287,13 @@ const WX=[
  {t:'Wildfire smoke',d:'Hazy skies all summer cut the sunlight. Animals cough through August.',m:[2,2,2,2,2,2,2,1,2,1]},
  {t:'Long warm autumn',d:'Harvest weather lasts into November. Nothing is lost in the field.',m:[4,4,3,4,3,4,4,3,3,3]},
  {t:'Wet and wild',d:'Storms every week. Grass grows faster than the cows can eat it.',m:[3,4,2,3,2,3,5,3,3,2]}];
+/* Nebraska: farms pick a home town; crops are hauled to the nearest sale town at HAUL per mile per crop field */
+const HAUL=10,NOSPOT_MI=150;
+const SELL=[['Scottsbluff',41.87,-103.67],['Sidney',41.14,-102.98],['North Platte',41.12,-100.77],['McCook',40.20,-100.63],['Kearney',40.70,-99.08],['Grand Island',40.92,-98.34],['Columbus',41.43,-97.37],['Norfolk',42.03,-97.42],['Lincoln',40.81,-96.70]];
+const SPOTS=[['Chadron',42.83,-103.00],['Alliance',42.10,-102.87],['Ogallala',41.13,-101.72],['Imperial',40.52,-101.64],['Valentine',42.87,-100.55],['Ainsworth',42.55,-99.86],['Broken Bow',41.40,-99.64],['Lexington',40.78,-99.74],['Holdrege',40.44,-99.37],['Burwell',41.78,-99.13],["O'Neill",42.46,-98.65],['York',40.87,-97.59],['Wayne',42.23,-97.02],['Beatrice',40.27,-96.75]];
+const miles=(a,b)=>Math.round(Math.hypot((a[1]-b[1])*69,(a[2]-b[2])*51.7));/* straight-line miles; 51.7 = 69·cos(41.5°) */
+const haulTo=spot=>spot==null||!SPOTS[spot]?null:SELL.map(s=>({town:s[0],mi:miles(SPOTS[spot],s)})).sort((a,b)=>a.mi-b.mi)[0];
+console.assert(haulTo(4).town==='North Platte'&&haulTo(4).mi===121&&haulTo(null)===null,'haulTo distance check');
 const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
 const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
 const MK=[
@@ -331,13 +341,15 @@ function plan(f){
   const nb=dairy>0&&!f.barn;
   if(nb)it.push({l:'Dairy tank',v:BARN});
   if(ins)it.push({l:`Crop insurance ×${ins}`,v:ins*INS});
+  const crops=f.fields.filter(x=>x.use&&P[x.use].t!=='herd').length;
+  if(crops){const h=haulTo(f.spot),mi=h?h.mi:NOSPOT_MI;it.push({l:h?`Hauling to ${h.town}: ${mi} mi × ${crops} field${crops>1?'s':''}`:`Hauling (no farm spot picked): ${mi} mi × ${crops}`,v:mi*HAUL*crops})}
   return{it,total:it.reduce((a,b)=>a+b.v,0),nw,nb};
 }
 /* returns the farm's new money state after a harvest */
 function harvestFarm(f,w,mi,year){
-  const m=MK[mi];let g={fields:f.fields,hens:f.hens,wells:f.wells,barn:f.barn},note='';
+  const m=MK[mi];let g={fields:f.fields,hens:f.hens,wells:f.wells,barn:f.barn,spot:f.spot},note='';
   let p=plan(g);
-  if(p.total>f.cash&&p.total>0){note='This plan cost more than the farm had, so nothing was planted.';g={fields:[],hens:0,wells:f.wells,barn:f.barn};p=plan(g)}
+  if(p.total>f.cash&&p.total>0){note='This plan cost more than the farm had, so nothing was planted.';g={fields:[],hens:0,wells:f.wells,barn:f.barn,spot:f.spot};p=plan(g)}
   const mult=k=>{let v=WX[w].m[K.indexOf(k)]+((m.mult&&m.mult[k])||0);if(m.mult&&m.mult[k]&&P[k].t!=='herd')v=Math.max(0,v);return v};
   const lines=[];
   for(const x of g.fields){if(!x.use)continue;const q=P[x.use];let v=mult(x.use);
@@ -373,7 +385,7 @@ function sample(){
   const s=newLocal(['Cedar Creek Farm'],false);s.sample=true;
   const f=s.farms[0];
   f.fields[0].use='wheat';f.fields[1].use='sun';f.fields[1].ins=true;f.fields[2].use='beef';f.fields[2].n=3;
-  f.fields.push({own:false,use:'hay',n:0,ins:false});f.hens=2;U.sel=1;
+  f.fields.push({own:false,use:'hay',n:0,ins:false});f.hens=2;f.spot=11;U.sel=1;
   return s;
 }
 const saveLocal=()=>{if(S&&S.mode==='local'&&!S.sample)store.set('tfg-local',S)};
@@ -403,7 +415,7 @@ function stopOnline(){if(gameRef){gameRef.off();gameRef=null}}
 function fromSnap(code,me,v){
   const m=v.meta;
   const farms=Object.entries(v.farms||{}).filter(([,x])=>x.plan&&x.state).map(([id,x])=>{const p=x.plan,s=x.state;
-    return{id,name:p.name||'Farm',fields:normFields(p.fields),hens:p.hens||0,ready:!!p.ready,cash:s.cash??LOAN,wells:s.wells||0,barn:!!s.barn,
+    return{id,name:p.name||'Farm',fields:normFields(p.fields),hens:p.hens||0,ready:!!p.ready,spot:p.spot??null,cash:s.cash??LOAN,wells:s.wells||0,barn:!!s.barn,
       hist:toArr(s.hist),res:s.res?{...s.res,lines:toArr(s.res.lines),other:toArr(s.res.other),extra:s.res.extra||0,note:s.res.note||''}:null,
       last:s.last?{fields:normFields(s.last.fields),hens:s.last.hens||0}:null,joined:s.joined||0}})
     .sort((a,b)=>a.joined-b.joined||a.name.localeCompare(b.name));
@@ -463,7 +475,7 @@ async function joinGame(code,name){
 function setReady(v){db.ref(gpath('farms',S.me,'plan','ready')).set(!!v).catch(fbErr)}
 function pushPlan(f){
   if(!isOnline()||f.id!==S.me)return;
-  db.ref(gpath('farms',f.id,'plan')).set({name:f.name,fields:f.fields,hens:f.hens,ready:!!f.ready}).catch(fbErr);
+  db.ref(gpath('farms',f.id,'plan')).set({name:f.name,fields:f.fields,hens:f.hens,ready:!!f.ready,spot:f.spot??null}).catch(fbErr);
 }
 
 /* ---------- actions ---------- */
@@ -502,7 +514,7 @@ function nextYear(){
   const up={'meta/year':S.year+1,'meta/phase':'plan','meta/weather':-1,'meta/market':market,'meta/mDeck':mDeck};
   for(const f of S.farms){
     up[`farms/${f.id}/state/cash`]=f.cash-LIVING;up[`farms/${f.id}/state/res`]=null;
-    up[`farms/${f.id}/plan`]={name:f.name,fields:emptyFields(),hens:0,ready:false};
+    up[`farms/${f.id}/plan`]={name:f.name,fields:emptyFields(),hens:0,ready:false,spot:f.spot??null};
   }
   db.ref('games/'+S.code).update(up).catch(fbErr);
 }
@@ -575,7 +587,7 @@ function render(){
   $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
   if(!f){
     $('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
-    $('yard').innerHTML='';$('sample').textContent='';$('editor').innerHTML='';$('ledger').innerHTML='';
+    $('yard').innerHTML='';$('ne').innerHTML='';$('sample').textContent='';$('editor').innerHTML='';$('ledger').innerHTML='';
   }else{
     const p=plan(f),left=f.cash-p.total;
     if(U.sel>=f.fields.length)U.sel=0;
@@ -587,6 +599,7 @@ function render(){
     $('yard').innerHTML=`<div class="chip">${barnIco}<span>Dairy tank<br><small>${f.barn?'Built':p.nb?'Being built this year':'Not built ('+money(BARN)+')'}</small></span></div>`
       +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
       +`<div class="chip">${henIco}<span>Hogs (no field)<br><small>${money(P.hens.c)} a hog</small></span>${ed?`<span class="step"><button id="henM" aria-label="Fewer hogs">−</button><output>${f.hens}</output><button id="henP" aria-label="More hogs">+</button></span>`:`<b>${f.hens}</b>`}</div>`;
+    $('ne').innerHTML=nebraska(f,ed);
     $('sample').textContent=S.sample?'Sample farm. Open the menu to host a game, join one, or play on this device.':(!ed&&on&&S.phase==='plan'?`You're viewing ${f.name}'s farm. Only they can change it.`:'');
     const x=f.fields[U.sel];
     if(ed&&x){const isCrop=x.use&&P[x.use].t!=='herd';
@@ -618,6 +631,27 @@ function render(){
     +`<tr><th colspan="2">Farm costs</th></tr><tr><td>Rent a field (per year)</td><td>${money(RENT)}</td></tr><tr><td>Well (keep forever)</td><td>${money(WELL)}</td></tr><tr><td>Dairy tank (once)</td><td>${money(BARN)}</td></tr><tr><td>Crop insurance (per field)</td><td>${money(INS)}</td></tr><tr><td>Living costs from Year 2</td><td>${money(LIVING)}</td></tr>`;
   renderModal();
   if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus();try{e.setSelectionRange(keep.s,keep.s)}catch(_){}}}
+}
+/* Nebraska map: home towns (circles) and sale towns (gold squares). A farm may move until its first harvest. */
+const NE_OUT=[[43,-104.05],[43,-98.5],[42.85,-97.0],[42.5,-96.6],[42.0,-96.1],[41.5,-95.9],[41.0,-95.85],[40.6,-95.6],[40.0,-95.31],[40.0,-102.05],[41.0,-102.05],[41.0,-104.05]];
+const nePt=(lat,lon)=>[Math.round((lon+104.05)/8.74*600),Math.round((43-lat)/3*275)];
+const canMove=f=>canEdit(f)&&!(f.hist&&f.hist.length);
+function setSpot(f,i){
+  if(!canMove(f)||!SPOTS[i])return;
+  if(S.farms.some(o=>o!==f&&o.spot===i)){toast(`${SPOTS[i][0]} is taken. Pick another town.`);return}
+  f.spot=i;if(isOnline())f.ready=false;commit(f);
+}
+function nebraska(f,ed){
+  const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot)),h=haulTo(f.spot);
+  let g=`<polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
+  if(h){const a=nePt(SPOTS[f.spot][1],SPOTS[f.spot][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
+  for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/><text x="${x}" y="${y+22}" text-anchor="middle" font-size="16" fill="#5e3d27">${s[0]}</text>`}
+  SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=f.spot===i,tk=taken.has(i),pick=mv&&!tk&&!me;
+    g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="16" font-weight="${me?700:400}" fill="#2a1a10">${esc(s[0])}</text></g>`});
+  const msg=h?`Home: <b>${esc(SPOTS[f.spot][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year.`
+    :`Pick a town for your farm. Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
+  const sel=mv?`<label for="spotSel">Farm town</label><select id="spotSel"><option value="">Choose a town…</option>${SPOTS.map((s,i)=>{const d=haulTo(i);return `<option value="${i}" ${f.spot===i?'selected':''} ${taken.has(i)?'disabled':''}>${esc(s[0])}: ${d.mi} mi to ${d.town}${taken.has(i)?' (taken)':''}</option>`}).join('')}</select>`:'';
+  return `<p class="lbl">Your farm in Nebraska</p><svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg><p>${msg}${mv&&h?' You can move until your first harvest.':''}</p>${sel}`;
 }
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
@@ -759,9 +793,9 @@ document.addEventListener('click',e=>{
     case 'henM':tryChange(f,()=>{if(f.hens>0)f.hens--});break;
     case 'henP':if(f.hens<MAXH)tryChange(f,()=>{f.hens++});else toast(`The hog pen holds ${MAXH} hogs.`);break;
     case 'replantBtn':{const L=f.last;if(!tryChange(f,()=>{f.fields=clone(L.fields);f.hens=L.hens}))toast("Not enough cash to replant last year's plan.");U.sel=0;render();break}
-    case 'readyBtn':f.ready=!f.ready;commit(f);break;
+    case 'readyBtn':if(!f.ready&&f.spot==null){toast('Pick a town for your farm on the map first.');break}f.ready=!f.ready;commit(f);break;
     case 'harvestBtn':{
-      if(!isOnline()){const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
+      if(!isOnline()){const ns=S.farms.find(x=>x.spot==null);if(ns){toast(`${ns.name} hasn't picked a town on the map.`);break}const bad=S.farms.find(x=>plan(x).total>x.cash&&plan(x).total>0);if(bad){toast(`${bad.name} has spent more than it has.`);break}harvest();break}
       if(S.farms.some(x=>!x.ready))break;
       harvest();break}
     case 'forceHarvest':harvest();break;
@@ -790,7 +824,8 @@ document.addEventListener('click',e=>{
     case 'startBtn':{readNames();stopOnline();S=newLocal(U.names.slice(0,U.setupN).map((x,i)=>(x||'').trim()||`Farm ${i+1}`),$('mathSet').checked);U.modal=null;U.active=0;U.sel=0;U.rev={};U.tries={};saveLocal();render();scrollTo({top:0});break}
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-spot]');if(g)setSpot(viewFarm(),+g.dataset.spot)});
+document.addEventListener('change',e=>{if(e.target.id==='spotSel'&&e.target.value!==''){setSpot(viewFarm(),+e.target.value);return}if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinName')$('joinBtn')?.click()});
 
 /* ---------- start ---------- */
