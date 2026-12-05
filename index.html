@@ -232,7 +232,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>The bank lends you <b>$25,000</b>. After the last year you pay back the <b>$25,000</b>.</li>
         <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
         <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year: tap an empty field on your map.</li>
-        <li>Every town has its own farm map. <b>Big fields earn 10% more</b>, small ones 10% less. Crops <b>by the river earn 10% more</b> and need no well. Fields <b>far from the house earn 5% less</b>.</li>
+        <li>Every town has its own farm map. <b>Crops earn by the acre</b>: a 240-acre field is normal, 480 acres earns double, 160 acres earns a third less. Crops <b>by the river earn 10% more</b> and need no well. Fields <b>far from the house earn 5% less</b>.</li>
         <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
         <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>West</b> farms get +1 on cattle, <b>central</b> farms +1 on irrigated crops (sugar beets, corn, alfalfa), <b>east</b> farms +1 on dryland crops (wheat, oats, sorghum, soybeans).</li>
@@ -329,7 +329,7 @@ console.assert(haulTo(4).town==='North Platte'&&haulTo(4).mi===121&&haulTo(null)
 /* each farm sits on a 24×16 grid of 40-acre squares with the farmstead in a 4×4 corner. The rest is cut into
    about 60 fields by random straight splits, seeded by the town so every town gets its own map.
    East farms get smaller fields, west farms get big pastures. Plots are sorted by distance, so 0-3 (owned) touch the house. */
-const GW=24,GH=16,SIZE_PCT={large:10,medium:0,small:-10},RIVER_PCT=10,FAR_PCT=-5,FAR_AT=11,LAYC={};
+const GW=24,GH=16,RIVER_PCT=10,FAR_PCT=-5,FAR_AT=11,LAYC={};
 function farmLayout(spot){
   const s=spot??0;if(LAYC[s])return LAYC[s];
   const reg=REGION(s)||'central',maxA={east:6,central:9,west:16}[reg],r=rnd(s*7919+101),fx=s%2,fy=(s>>1)%2,out=[];
@@ -348,9 +348,11 @@ function farmLayout(spot){
   return LAYC[s]={plots,house,riv};
 }
 const plotOf=(x,i)=>Number.isInteger(x.p)?x.p:i;
-const plotPct=(pl,k)=>SIZE_PCT[pl.size]+(pl.river&&P[k].t!=='herd'?RIVER_PCT:0)+(pl.far?FAR_PCT:0);
-const plotTags=pl=>[`${pl.acres} acres (${pl.size}${SIZE_PCT[pl.size]?` ${SIZE_PCT[pl.size]>0?'+':'−'}${Math.abs(SIZE_PCT[pl.size])}%`:''})`,pl.river?`by the river (crops +${RIVER_PCT}%, no well needed)`:'',pl.far?`far from the house (−${-FAR_PCT}%)`:''].filter(Boolean);
-console.assert(SPOTS.every((_,s)=>{const L=farmLayout(s).plots;return L.reduce((a,p)=>a+p.w*p.h,16)===GW*GH&&L.length>=45&&L.every(p=>p.w>=2&&p.h>=2)})&&plotPct({size:'large',river:true,far:true},'corn')===15&&plotPct({size:'small',river:true,far:false},'beef')===-10,'farm layout check');
+/* crops yield by the acre: a 240-acre field is normal, 480 acres doubles it, 160 acres gets two thirds. Cattle go by head count instead. */
+const BASE_AC=240,acPct=pl=>Math.round((pl.acres/BASE_AC-1)*100);
+const plotPct=(pl,k)=>(P[k].t!=='herd'?acPct(pl):0)+(pl.river&&P[k].t!=='herd'?RIVER_PCT:0)+(pl.far?FAR_PCT:0);
+const plotTags=pl=>[`${pl.acres} acres${acPct(pl)?` (crops ${acPct(pl)>0?'+':'−'}${Math.abs(acPct(pl))}%)`:''}`,pl.river?`by the river (crops +${RIVER_PCT}%, no well needed)`:'',pl.far?`far from the house (−${-FAR_PCT}%)`:''].filter(Boolean);
+console.assert(SPOTS.every((_,s)=>{const L=farmLayout(s).plots;return L.reduce((a,p)=>a+p.w*p.h,16)===GW*GH&&L.length>=45&&L.every(p=>p.w>=2&&p.h>=2)})&&plotPct({acres:480,river:true,far:true},'corn')===105&&plotPct({acres:160,river:true,far:false},'corn')===-23&&plotPct({acres:640,river:true,far:true},'beef')===-5,'farm layout check');
 const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
 const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
 /* market news: 18 single headlines, plus every pair of two different headlines (17×16/2 = 136) = 154 outcomes */
