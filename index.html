@@ -191,7 +191,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div class="stat" id="gameStat"></div>
     <div class="stat"><small id="yearLbl">Year</small><div class="dots" id="dots"></div></div>
     <div class="stat" id="cashStat"><small>Cash</small><b class="money" id="cashTop"></b></div>
-    <div class="stat"><small id="loanLbl">Bank loan due after the last year</small><b>$22,000</b></div>
+    <div class="stat"><small id="loanLbl">Bank loan due after the last year</small><b>$25,000</b></div>
     <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
     <button class="tbtn" id="addYearsBtn">+3 years</button>
     <button class="tbtn" id="endBtn">End game early</button>
@@ -218,12 +218,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div>
       <h3>Your family farm</h3>
       <ul>
-        <li>The bank lends you <b>$20,000</b>. After the last year you pay back <b>$22,000</b> (loan plus interest).</li>
+        <li>The bank lends you <b>$25,000</b>. After the last year you pay back the <b>$25,000</b>.</li>
         <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
-        <li>You own <b>3 fields</b>. Rent more for <b>$800 a field</b> each year, as many as you can afford.</li>
+        <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year, as many as you can afford.</li>
         <li>One crop per field. Or make it a pasture: up to <b>4 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
-        <li>From Year 2, living costs take <b>$4,000</b> at the start of each year.</li>
+        <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
         <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
       </ul>
     </div>
@@ -247,7 +247,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <table class="price" id="prices"></table>
       <h3 style="margin-top:16px">New tools</h3>
       <ul>
-        <li><b>Wells</b> ($1,500) are needed for irrigated crops, one per irrigated field. You keep them forever.</li>
+        <li><b>Wells</b> ($1,000) are needed for irrigated crops, one per irrigated field. You keep them forever.</li>
         <li><b>Dairy tank</b> ($5,000, once) is needed for dairy cattle.</li>
         <li><b>Crop insurance</b> ($300 a field) means that field's multiplier can't drop below ×1.</li>
         <li><b>Do the math</b> mode hides each farm's income until the team works it out.</li>
@@ -270,7 +270,7 @@ const P={
  wheat:{n:'Wheat',c:1000,t:'dry'},barley:{n:'Oats',c:1000,t:'dry'},sun:{n:'Sorghum',c:1000,t:'dry'},canola:{n:'Soybeans',c:1000,t:'dry'},
  potato:{n:'Sugar beets',c:2000,t:'wet'},corn:{n:'Corn',c:3000,t:'wet'},hay:{n:'Alfalfa',c:2000,t:'wet'},
  beef:{n:'Beef cattle',c:1000,t:'herd'},dairy:{n:'Dairy cattle',c:1000,t:'herd'},hens:{n:'Hogs',c:1000,t:'coop'}};
-const RENT=800,WELL=1500,BARN=5000,INS=300,LIVING=4000,LOAN=20000,PAYBACK=22000,BASEYEARS=10,ADDYEARS=3,MAXF=9,MAXH=8,HERD=4;
+const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXF=10,MAXH=8,HERD=4;
 const WX=[
  {t:'Gentle year',d:'Rain when you want it, sun when you need it.',m:[3,3,3,3,3,3,3,3,3,2]},
  {t:'Flash drought',d:'Six weeks without a cloud. Tough sorghum shrugs it off and wells keep irrigated fields alive.',m:[0,1,2,0,2,2,2,1,1,2]},
@@ -308,7 +308,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const deck=n=>shuffle([...Array(n).keys()]);
 const toArr=x=>x?(Array.isArray(x)?x.filter(v=>v!=null):Object.keys(x).sort((a,b)=>a-b).map(k=>x[k])):[];
-const emptyFields=()=>[0,1,2].map(()=>({own:true,use:null,n:0,ins:false}));
+const emptyFields=()=>[0,1,2,3].map(()=>({own:true,use:null,n:0,ins:false}));
 const normFields=x=>toArr(x).map(f=>({own:!!f.own,use:f.use||null,n:f.n||0,ins:!!f.ins}));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}

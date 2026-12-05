@@ -12,7 +12,7 @@
               ".write": "auth != null && root.child('games').child($code).child('meta').exists() && (auth.uid === $uid || root.child('games').child($code).child('meta/host').val() === auth.uid)"
             },
             "state": {
-              ".write": "auth != null && (root.child('games').child($code).child('meta/host').val() === auth.uid || (auth.uid === $uid && !data.exists() && newData.child('cash').val() === 20000))"
+              ".write": "auth != null && (root.child('games').child($code).child('meta/host').val() === auth.uid || (auth.uid === $uid && !data.exists() && newData.child('cash').val() === 25000))"
             }
           }
         }
