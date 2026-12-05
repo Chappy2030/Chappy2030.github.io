@@ -460,7 +460,7 @@ function harvestFarm(f,w,mi,year){
 /* ---------- state ---------- */
 /* S: the game on screen. Local games live in localStorage; online games are rebuilt from Firebase. */
 let S=null;
-const U={pend:{},active:0,sel:[],modal:'landing',err:'',busy:false,setupN:2,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
+const U={pend:{},active:0,sel:[],modal:'landing',err:'',busy:false,setupN:1,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
 const selF=f=>U.sel.map(i=>f.fields[i]).filter(Boolean);
 /* a 240-acre pasture holds HERD head; bigger pastures hold more (480 acres = 10), smaller ones fewer */
 const herdCap=(f,x)=>Math.max(1,Math.round((x.use==='hens'?MAXH:HERD)*acOf(farmLayout(f.spot).plots[Number.isInteger(x.p)?x.p:f.fields.indexOf(x)])));
