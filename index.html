@@ -203,6 +203,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div class="stat" id="gameStat"></div>
     <div class="stat"><small id="yearLbl">Year</small><div class="dots" id="dots"></div></div>
     <div class="stat" id="cashStat"><small>Cash</small><b class="money" id="cashTop"></b></div>
+    <button class="tbtn" id="viewBtn" hidden>My farm</button>
     <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
     <button class="tbtn" id="addYearsBtn">+3 years</button>
     <button class="tbtn" id="endBtn">End game early</button>
@@ -467,7 +468,8 @@ const herdCap=(f,x)=>Math.max(1,Math.round((x.use==='hens'?MAXH:HERD)*acOf(farmL
 const plantK=(f,x,k)=>{x.use=k;x.n=isAni(k)?Math.max(1,Math.min(x.n||1,herdCap(f,x))):0;if(isAni(k))x.ins=false};
 const isOnline=()=>S&&S.mode==='online';
 const Y=()=>(S&&S.years)||BASEYEARS;
-const bigScreen=()=>isOnline()&&S.host;
+/* a host who also plays switches between the leaderboard and their own farm (U.hostFarm) */
+const bigScreen=()=>isOnline()&&S.host&&!(U.hostFarm&&meFarm());
 const meFarm=()=>isOnline()?S.farms.find(f=>f.id===S.me):null;
 const viewFarm=()=>S.farms[U.active]||null;
 const canEdit=f=>!!f&&f.spot!=null&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
@@ -544,13 +546,14 @@ async function openGame(code){
     },fbErr);
   }catch(e){fbErr(e)}
 }
-async function hostGame(math){
+async function hostGame(math,name){
   U.busy=true;U.err='';renderModal();
   try{
     const me=await authP;let code=newCode();
     for(let i=0;i<5&&(await db.ref('games/'+code+'/meta').get()).exists();i++)code=newCode();
     const wDeck=deck(WX.length),mDeck=deck(MK.length),market=mDeck.pop();
     await db.ref('games/'+code+'/meta').set({host:me,created:firebase.database.ServerValue.TIMESTAMP,year:1,years:BASEYEARS,phase:'plan',market,weather:-1,wDeck,mDeck,math:!!math});
+    if(name){await joinWrite(code,me,name);U.hostFarm=true}
     rememberGame(code,'host','');
     await openGame(code);
   }catch(e){fbErr(e)}
@@ -763,6 +766,7 @@ function renderTop(){
   $('cashStat').hidden=bigScreen();
   $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span>`:'';
   if(bigScreen())$('farmName').textContent='Host screen';
+  const vb=$('viewBtn');vb.hidden=!(isOnline()&&S.host&&meFarm());vb.textContent=bigScreen()?'My farm':'Leaderboard';
   const mb=$('mathBtn');mb.hidden=S.sample||(isOnline()&&!S.host);mb.setAttribute('aria-pressed',S.math);
   const ctl=bigScreen()||(!isOnline()&&!S.sample);
   $('addYearsBtn').hidden=!ctl;
@@ -778,7 +782,7 @@ function render(){
   $('stage').hidden=!big;$('board').hidden=big;$('tabs').hidden=big;$('rules').hidden=big;
   if(big){renderStage();renderModal();if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus()}}return}
   const f=viewFarm(),ed=canEdit(f),on=isOnline();
-  const showTabs=S.farms.length>1&&(!on||S.host);
+  const showTabs=S.farms.length>1&&(!on||S.host&&!meFarm());
   $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
   if(!f){
     $('map').hidden=$('yard').hidden=false;$('board').classList.remove('picking');$('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
@@ -953,6 +957,7 @@ function renderModal(){
   if(U.modal==='landing')h=wrap(landingHTML());
   else if(U.modal==='host')h=wrap(`<h2 id="mh">Host a game</h2><p>Your screen becomes the big leaderboard: put it on a projector or TV. Players join with a code on their own devices. You run the years: harvest when you're ready, then start the next one.</p>
     <p class="note">The game runs ${BASEYEARS} years. You can end it early or add ${ADDYEARS} more years at a time.</p>
+    <label style="color:var(--ink);display:block;margin:10px 0">Want to play too? Name your farm <small>(leave empty to just host)</small><br><input id="hostName" maxlength="30" placeholder="Your farm name" style="width:100%;margin-top:4px"></label>
     <label class="check" style="color:var(--ink)"><input type="checkbox" id="hostMath"> Do the math: players work out their own income</label>
     ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}
     <div class="row"><button class="big" id="createBtn" ${U.busy?'disabled':''}>${U.busy?'Creating…':'Create game'}</button></div><button class="lnk" id="backBtn">Back</button>`);
@@ -1042,7 +1047,8 @@ document.addEventListener('click',e=>{
     case 'goJoin':U.modal='join';U.err='';renderModal();break;
     case 'goLocal':U.modal='local';U.err='';renderModal();break;
     case 'backBtn':goMenu();break;
-    case 'createBtn':hostGame($('hostMath').checked);break;
+    case 'createBtn':hostGame($('hostMath').checked,$('hostName').value.trim().slice(0,30));break;
+    case 'viewBtn':U.hostFarm=!U.hostFarm;U.active=Math.max(0,S.farms.findIndex(x=>x.id===S.me));render();scrollTo({top:0});break;
     case 'joinBtn':{const c=$('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),n=$('joinName').value.trim().slice(0,30);
       U.joinCode=c;if(c.length!==5){U.err='Game codes have 5 letters and numbers.';renderModal();break}
       if(!n){U.err='Give your farm a name.';renderModal();break}
