@@ -233,7 +233,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
         <li>You own <b>4 fields</b>. Rent more each year (<b>$1,000 for 240 acres</b>): tap an empty field on your map.</li>
         <li>Every town has its own farm map. <b>Prices are for 240 acres</b>: seed, crop, rent and hauling all scale with field size, so a 480-acre field costs and earns double. Crops <b>by the river earn 10% more</b> and need no well. Fields <b>far from the house earn 5% less</b>.</li>
-        <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
+        <li>One crop per field. Or make it a pasture: <b>5 cattle per 240 acres</b> (a 480-acre pasture holds 10), no crops.</li>
         <li>Hogs don't need a field.</li>
         <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>West</b> farms get +1 on cattle, <b>central</b> farms +1 on irrigated crops (sugar beets, corn, alfalfa), <b>east</b> farms +1 on dryland crops (wheat, oats, sorghum, soybeans).</li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
@@ -448,7 +448,9 @@ function harvestFarm(f,w,mi,year){
 let S=null;
 const U={pend:{},active:0,sel:[],modal:'landing',err:'',busy:false,setupN:2,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
 const selF=f=>U.sel.map(i=>f.fields[i]).filter(Boolean);
-const plantK=(x,k)=>{x.use=k;x.n=P[k].t==='herd'?Math.max(1,Math.min(x.n||1,HERD)):0;if(P[k].t==='herd')x.ins=false};
+/* a 240-acre pasture holds HERD head; bigger pastures hold more (480 acres = 10), smaller ones fewer */
+const herdCap=(f,x)=>Math.max(1,Math.round(HERD*acOf(farmLayout(f.spot).plots[Number.isInteger(x.p)?x.p:f.fields.indexOf(x)])));
+const plantK=(f,x,k)=>{x.use=k;x.n=P[k].t==='herd'?Math.max(1,Math.min(x.n||1,herdCap(f,x))):0;if(P[k].t==='herd')x.ins=false};
 const isOnline=()=>S&&S.mode==='online';
 const Y=()=>(S&&S.years)||BASEYEARS;
 const bigScreen=()=>isOnline()&&S.host;
@@ -639,7 +641,7 @@ function tile(x,i,W=100,H=100){
       g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#pt${i})"/>`+[.33,.62,.9].map(f=>`<circle cx="${cx}" cy="${cy}" r="${R*f}" fill="none" stroke="#0003" stroke-width="1.3"/>`).join('')
         +`<path d="M${cx} ${cy}l${(Math.cos(a)*R).toFixed(1)} ${(Math.sin(a)*R).toFixed(1)}" stroke="#e8e8e8" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="#ddd" stroke="#666"/>`}
   }else g+=`<rect width="${W}" height="${H}" fill="url(#pt${i})"/>`;
-  if(k&&P[k].t==='herd'){const pos=[[.28,.3],[.7,.3],[.5,.5],[.28,.72],[.7,.72]];for(let n=0;n<Math.min(x.n,5);n++)g+=cow(pos[n][0]*W,pos[n][1]*H,k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
+  if(k&&P[k].t==='herd'){const n=x.n,cols=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*W/H)))),rows=Math.ceil(n/cols);for(let j=0;j<n;j++)g+=cow(((j%cols)+.5)/cols*W-2+r()*4,(Math.floor(j/cols)+.5)/rows*H+5+r()*3,k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
   g+=`<rect width="${W}" height="${H}" fill="url(#sh${i})"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
 }
@@ -723,7 +725,7 @@ function render(){
     const xs=selF(f),x=xs[0],one=xs.length===1;
     const groups=o=>`<p class="grp">Prices are for 240 acres. Bigger fields cost and earn more.</p><p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(o).join('')}</div>`
       +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once; river fields need none)</p><div class="opts">${['potato','corn','hay'].map(o).join('')}</div>`
-      +`<p class="grp">Pasture (up to ${HERD} head, no crops)</p><div class="opts">${['beef','dairy'].map(o).join('')}</div>`;
+      +`<p class="grp">Pasture (${HERD} head per 240 acres, no crops)</p><div class="opts">${['beef','dairy'].map(o).join('')}</div>`;
     const optB=(k,on)=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${on}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
     $('map').classList.toggle('painting',!!(ed&&U.brush&&!x));
     /* while planting, the mouse pointer carries a dot in the crop's colour */
@@ -739,7 +741,7 @@ function render(){
       $('editor').innerHTML=(one?`<p class="lbl">Field ${U.sel[0]+1} · ${x.own?'owned':'rented for '+money(byAc(RENT,acOf(pl)))}</p>`:`<p class="lbl">${xs.length} fields · ${acres.toLocaleString('en-US')} acres</p>`)
         +`<h2>${same?(x.use?P[x.use].n:'Fallow'):'Mixed'}</h2>${one&&pl?`<p class="note">${plotTags(pl).join(' · ')}</p>`:''}<div class="row"><button class="lnk" id="selNone">Clear selection</button></div>`
         +groups(opt)
-        +(herds.length?`<div class="row">Head of cattle${herds.length>1?' per field':''} <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${ns.size===1?herds[0].n:'–'}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
+        +(herds.length?`<div class="row">Head of cattle${herds.length>1?' per field':` (max ${herdCap(f,herds[0])})`} <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${ns.size===1?herds[0].n:'–'}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
         +(crops.length?`<label class="check"><input type="checkbox" id="insBox" ${crops.every(z=>z.ins)?'checked':''}> Insure ${crops.length>1?`these ${crops.length} crop fields`:'this field'} (${money(INS)} each): never below ×1</label>`:'')
         +`<div class="row">${xs.some(z=>z.use)?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${rented?`<button class="lnk" id="dropBtn">Give back ${rented>1?`${rented} rented fields`:'this rented field'}</button>`:''}</div>`;
     }else $('editor').innerHTML='';
@@ -919,9 +921,9 @@ document.addEventListener('click',e=>{
   const f=viewFarm();
   if(t.dataset.tab){U.active=+t.dataset.tab;U.sel=[];render();return}
   /* tapping fields on the map toggles them in the selection; tapping empty land rents it and selects it */
-  if(t.dataset.f){if(!canEdit(f))return;const i=+t.dataset.f;if(U.brush&&!U.sel.length){const k=U.brush;tryChange(f,()=>plantK(f.fields[i],k));return}U.sel=U.sel.includes(i)?U.sel.filter(j=>j!==i):[...U.sel,i];render();return}
-  if(t.dataset.rent){const p=+t.dataset.rent,k=!U.sel.length&&U.brush;if(!f.fields.some((x,i)=>plotOf(x,i)===p)&&tryChange(f,()=>{const x={own:false,use:null,n:0,ins:false,p};if(k)plantK(x,k);f.fields.push(x)})&&!k){U.sel=[...U.sel,f.fields.length-1];render()}return}
-  if(t.dataset.use){const k=t.dataset.use;if(!U.sel.length){U.brush=U.brush===k?null:k;render();return}tryChange(f,()=>{for(const x of selF(f)){x.use=k;x.n=P[k].t==='herd'?Math.max(1,Math.min(x.n||1,HERD)):0;if(P[k].t==='herd')x.ins=false}});return}
+  if(t.dataset.f){if(!canEdit(f))return;const i=+t.dataset.f;if(U.brush&&!U.sel.length){const k=U.brush;tryChange(f,()=>plantK(f,f.fields[i],k));return}U.sel=U.sel.includes(i)?U.sel.filter(j=>j!==i):[...U.sel,i];render();return}
+  if(t.dataset.rent){const p=+t.dataset.rent,k=!U.sel.length&&U.brush;if(!f.fields.some((x,i)=>plotOf(x,i)===p)&&tryChange(f,()=>{const x={own:false,use:null,n:0,ins:false,p};if(k)plantK(f,x,k);f.fields.push(x)})&&!k){U.sel=[...U.sel,f.fields.length-1];render()}return}
+  if(t.dataset.use){const k=t.dataset.use;if(!U.sel.length){U.brush=U.brush===k?null:k;render();return}tryChange(f,()=>{for(const x of selF(f))plantK(f,x,k)});return}
   if(t.dataset.check){const k=t.dataset.check,g=S.farms.find(z=>z.id===k),v=parseFloat(($('ans'+k).value||'').replace(/[^0-9.\-]/g,''));
     if(g&&g.res&&Math.abs(v-g.res.income)<1){U.rev[k]=true;toast('Correct!')}else U.tries[k]=(U.tries[k]||0)+1;renderModal();return}
   if(t.dataset.show){U.rev[t.dataset.show]=true;renderModal();return}
@@ -932,7 +934,7 @@ document.addEventListener('click',e=>{
     case 'selNone':U.sel=[];render();break;
     case 'brushOff':U.brush=null;render();break;
     case 'herdM':tryChange(f,()=>{for(const x of selF(f))if(P[x.use]?.t==='herd'&&x.n>1)x.n--});break;
-    case 'herdP':tryChange(f,()=>{for(const x of selF(f))if(P[x.use]?.t==='herd'&&x.n<HERD)x.n++});break;
+    case 'herdP':tryChange(f,()=>{for(const x of selF(f))if(P[x.use]?.t==='herd'&&x.n<herdCap(f,x))x.n++});break;
     case 'henM':tryChange(f,()=>{if(f.hens>0)f.hens--});break;
     case 'henP':if(f.hens<MAXH)tryChange(f,()=>{f.hens++});else toast(`The hog pen holds ${MAXH} hogs.`);break;
     case 'replantBtn':{const L=f.last;if(!tryChange(f,()=>{f.fields=clone(L.fields);f.hens=L.hens}))toast("Not enough cash to replant last year's plan.");U.sel=[];render();break}
