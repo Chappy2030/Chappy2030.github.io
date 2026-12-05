@@ -179,7 +179,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .pod .cash{font:700 clamp(24px,2.8vw,42px) "Zilla Slab",serif;color:var(--gold);white-space:nowrap}
 .pod .chg,.lb .chg{font-size:clamp(14px,1.2vw,18px);opacity:.85;white-space:nowrap}
 .lb{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.lb li{display:grid;grid-template-columns:3ch minmax(0,1fr) auto auto;gap:14px;align-items:center;background:#ffffff0f;border-radius:10px;padding:10px 16px;font-size:clamp(17px,1.6vw,24px)}
+.lb li{display:grid;grid-template-columns:3ch minmax(0,1fr) auto auto;gap:14px;align-items:center;background:linear-gradient(90deg,#e0a52659 var(--p,0%),#ffffff0f var(--p,0%));border-radius:10px;padding:10px 16px;font-size:clamp(17px,1.6vw,24px)}
 .lb .pl{font-weight:600;opacity:.7}
 .lb .cash{font-weight:600;white-space:nowrap}
 .st-ok{color:#9be29f;font-size:15px;white-space:nowrap}.panel .override{width:100%;margin-top:10px;color:#fff;border-color:#ffffff66;background:transparent}.st-wait{opacity:.6;font-size:15px;white-space:nowrap}
@@ -901,7 +901,7 @@ function renderStage(){
   const title=fin?(n&&val(fs[0])>=0?`${esc(fs[0].name)} wins!`:'Game over'):S.phase==='results'?`Standings after Year ${S.year}`:`Year ${S.year} of ${Y()}: leaderboard`;
   const left=`<div><h2>${title}</h2>${fin?`<p>Every farm paid the bank ${money(PAYBACK)}. This is what's left.</p>`:''}
     ${n?`<div class="podium">${pod(fs[1],2)}${pod(fs[0],1)}${pod(fs[2],3)}</div>
-      ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}`
+      ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li style="--p:${Math.max(0,Math.min(100,val(f)/Math.max(1,...fs.map(val))*100)).toFixed(1)}%"><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}`
       :`<div class="empty-lb" style="margin-top:18px">Waiting for farms to join…<br>Players go to <b>${esc(location.host+location.pathname)}</b> and enter <b>${esc(S.code)}</b></div>`}</div>`;
   const m=MK[S.market];
   const news=S.phase==='plan'?`<div class="news"><p class="lbl">Wild card for Year ${S.year}</p><h3>?</h3><p>Revealed at harvest.</p></div>`:wildCard(m);
