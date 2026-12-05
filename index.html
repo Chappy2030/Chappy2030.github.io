@@ -60,19 +60,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 @media(max-width:700px){.towns{grid-template-columns:minmax(0,1fr)}}
 .ne .row:last-child{position:sticky;bottom:0;padding:10px 0;background:var(--panel)}
 .plus{color:#2f8a3a;font-size:12px;font-weight:700;white-space:nowrap}
-.ne{margin-top:14px}.ne svg{width:100%;height:auto;display:block}.ne select{width:100%;margin-top:4px}
-.chip{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.ne{margin-top:14px}.ne svg{width:100%;max-width:560px;height:auto;display:block;margin:10px 0}.picking .ne svg{max-width:none}.ne p{color:var(--soft);margin:0}.ne select{width:100%;margin-top:4px}
+.chip{border:0;background:var(--panel);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
 .chip svg{width:34px;height:34px;flex:none}
 .step{display:inline-flex;align-items:center;gap:4px}
 .step button{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:18px;line-height:1}
 .step output{min-width:2ch;text-align:center;font-weight:600}
 .side{display:grid;gap:16px;align-content:start}
 @media(min-width:901px){.side{position:sticky;top:12px}}
-.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.card{background:var(--panel);border:0;border-radius:16px;padding:18px}
 .card h2{font-size:24px;margin-bottom:4px}
 .card h3{font-size:19px;margin-bottom:6px}
 .card:empty{display:none}
-.news{border-left:6px solid var(--gold)}
+.news{box-shadow:inset 4px 0 var(--gold)}
 .news p{margin:4px 0 0;color:var(--soft)}
 .news .fx{color:var(--ink);font-weight:600}
 .hostc{border-left:6px solid var(--red)}
@@ -108,9 +108,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .ghost{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
 .note{font-size:14px;color:var(--soft);margin:6px 0 0}
 .warn{color:var(--red);font-weight:600}
-.rules{background:var(--green);color:#eef2e8;padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.rules{background:var(--green);color:#eef2e8;padding:18px max(4vw,16px)}
 .rules .in{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
-.rules h2{font-size:30px;grid-column:1/-1}
+.rules summary{font:700 22px "Zilla Slab",serif;cursor:pointer;max-width:1280px;margin:0 auto}.rules[open] summary{margin-bottom:20px}
 .rules h3{font-size:20px;color:var(--gold);margin-bottom:6px}
 .rules ul,.rules ol{margin:0;padding-left:20px}
 .rules li{margin:3px 0}
@@ -219,9 +219,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div class="card" id="ledger"></div>
   </aside>
 </main>
-<section class="rules" id="rules">
+<details class="rules" id="rules"><summary>How to play</summary>
   <div class="in">
-    <h2>How to play</h2>
     <div>
       <h3>Your family farm</h3>
       <ul>
@@ -262,7 +261,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       </ul>
     </div>
   </div>
-</section>
+</details>
 <div id="modal"></div>
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -609,13 +608,12 @@ function render(){
       +(ed&&f.fields.length<MAXF?`<button class="add" id="rentBtn">+ Rent a field<small>${money(RENT)} this year</small></button>`:'');
     $('yard').innerHTML=`<div class="chip">${barnIco}<span>Dairy tank<br><small>${f.barn?'Built':p.nb?'Being built this year':'Not built ('+money(BARN)+')'}</small></span></div>`
       +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
-      +(f.spot!=null?`<div class="chip"><span><b>${esc(SPOTS[f.spot][0])}</b>, ${REGION(f.spot)} Nebraska<br><small>Bonus: ${PERK[REGION(f.spot)]}</small></span></div>`:'')
       +`<div class="chip">${henIco}<span>Hogs (no field)<br><small>${money(P.hens.c)} a hog</small></span>${ed?`<span class="step"><button id="henM" aria-label="Fewer hogs">−</button><output>${f.hens}</output><button id="henP" aria-label="More hogs">+</button></span>`:`<b>${f.hens}</b>`}</div>`;
     $('ne').innerHTML=nebraska(f,ed);
     $('sample').textContent=S.sample?'Sample farm. Open the menu to host a game, join one, or play on this device.':(!ed&&!pick&&on&&S.phase==='plan'?`You're viewing ${f.name}'s farm. Only they can change it.`:'');
     const x=f.fields[U.sel];
     if(ed&&x){const isCrop=x.use&&P[x.use].t!=='herd';
-      const opt=k=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${x.use===k}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1 here</span>':''}</b><span>${sub}</span></button>`};
+      const opt=k=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${x.use===k}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
       $('editor').innerHTML=`<p class="lbl">Field ${U.sel+1} · ${x.own?'owned':'rented for '+money(RENT)}</p><h2>${x.use?P[x.use].n:'Fallow'}</h2>`
         +`<p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(opt).join('')}</div>`
         +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once)</p><div class="opts">${['potato','corn','hay'].map(opt).join('')}</div>`
@@ -666,7 +664,7 @@ function nebraska(f,ed){
   for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/><text x="${x}" y="${y+22}" text-anchor="middle" font-size="16" fill="#5e3d27">${s[0]}</text>`}
   SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=sp===i,tk=taken.has(i),pick=mv&&!tk;
     g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="16" font-weight="${me?700:400}" fill="#2a1a10">${esc(s[0])}</text></g>`});
-  const R=REGION(sp),msg=h?`${f.spot==null?'Picked':'Home'}: <b>${esc(SPOTS[sp][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year. ${R[0].toUpperCase()+R.slice(1)} Nebraska: <b>${PERK[R]}</b>.`
+  const R=REGION(sp),msg=h?`<b>${PERK[R]}</b> · sells in ${h.town}, ${h.mi} mi · hauling ${money(h.mi*HAUL)} a crop field`
     :`Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
   const town=i=>{const d=haulTo(i),tk=taken.has(i);return `<button class="town" data-spot="${i}" aria-pressed="${sp===i}" ${tk?'disabled':''}><b>${esc(SPOTS[i][0])}${tk?' (taken)':''}</b><small>Bonus: ${PERK[REGION(i)]}</small><small>${d.mi} mi to ${d.town} · ${money(d.mi*HAUL)} a crop field</small></button>`};
   const towns=mv?`<div class="towns">${['west','central','east'].map(r=>`<div><p class="grp">${r[0].toUpperCase()+r.slice(1)}: ${PERK[r]}</p>${SPOTS.map((s,i)=>REGION(i)===r?town(i):'').join('')}</div>`).join('')}</div>`:'';
