@@ -744,7 +744,7 @@ function render(){
       $('editor').innerHTML=(one?`<p class="lbl">Field ${U.sel[0]+1} · ${x.own?'owned':'rented for '+money(byAc(RENT,acOf(pl)))}</p>`:`<p class="lbl">${xs.length} fields · ${acres.toLocaleString('en-US')} acres</p>`)
         +`<h2>${same?(x.use?P[x.use].n:'Fallow'):'Mixed'}</h2>${one&&pl?`<p class="note">${plotTags(pl).join(' · ')}</p>`:''}<div class="row"><button class="lnk" id="selNone">Clear selection</button></div>`
         +groups(opt)
-        +(herds.length?`<div class="row">Head of cattle${herds.length>1?' per field':` (max ${herdCap(f,herds[0])})`} <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${ns.size===1?herds[0].n:'–'}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
+        +(herds.length?`<div class="row">${herds.every(z=>z.use==='hens')?'Hogs':'Head of cattle'}${herds.length>1?' per field':` (max ${herdCap(f,herds[0])})`} <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${ns.size===1?herds[0].n:'–'}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
         +(crops.length?`<label class="check"><input type="checkbox" id="insBox" ${crops.every(z=>z.ins)?'checked':''}> Insure ${crops.length>1?`these ${crops.length} crop fields`:'this field'} (${money(INS)} each): never below ×1</label>`:'')
         +`<div class="row">${xs.some(z=>z.use)?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${rented?`<button class="lnk" id="dropBtn">Give back ${rented>1?`${rented} rented fields`:'this rented field'}</button>`:''}</div>`;
     }else $('editor').innerHTML='';
