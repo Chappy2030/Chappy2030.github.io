@@ -730,7 +730,7 @@ function render(){
         +`<div class="row">${xs.some(z=>z.use)?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${rented?`<button class="lnk" id="dropBtn">Give back ${rented>1?`${rented} rented fields`:'this rented field'}</button>`:''}</div>`;
     }else $('editor').innerHTML='';
     let act='';
-    if(!on)act=S.phase==='plan'?`<div class="row"><button class="big" id="harvestBtn">Harvest Year ${S.year}${S.farms.length>1?' for all farms':''}</button></div>`:'';
+    if(!on)act=S.phase==='plan'?`<div class="row"><button class="big" id="harvestBtn">Harvest Year ${S.year}${S.farms.length>1?' for all farms':''}</button></div>`:S.phase==='results'?`<div class="row"><button class="big" id="nextTop">${S.year>=Y()?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>`:'';
     else if(f.id===S.me&&S.phase==='plan'){
       const n=S.farms.filter(z=>z.ready).length;
       act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyBtn">${f.ready?"Done ✓ (tap to keep planning)":"I'm done planning"}</button></div><p class="note">The host harvests when everyone is done. ${n} of ${S.farms.length} farms done. If the host skips the wait, whatever you have planned so far is locked in.</p>`;
@@ -880,7 +880,7 @@ function renderModal(){
     if(!on||S.host)foot=`<div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=Y()?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>${on?'<button class="lnk" id="hideRes">Look at the farms first</button>':''}`;
     else{const me=S.farms.find(z=>z.id===S.me),n=S.farms.filter(z=>z.ready).length;
       foot=`<div class="row" style="margin-top:18px">${me?`<button class="big${me.ready?' done':''}" id="readyNext">${readyLabel(me)}</button>`:''}<button class="ghost" id="hideRes">Back to my farm</button></div><p class="note">${n} of ${S.farms.length} farms ready. The host ${S.year>=Y()?'finishes the game':`starts Year ${S.year+1}`} when everyone is ready.</p>`}
-    h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>
+    h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>${!on||S.host?`<div class="row"><button class="ghost" id="nextTop">${S.year>=Y()?"Pay back the bank and see who won":`Start Year ${S.year+1}`}</button></div>`:""}
       <div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>
       <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
       ${list.map(f=>farmResult(f,f.id)).join('')}${on&&!S.host?standings():''}${foot}`);
@@ -931,7 +931,7 @@ document.addEventListener('click',e=>{
     case 'readyNext':{const me=S.farms.find(z=>z.id===S.me);if(me)setReady(!me.ready);break}
     case 'addYearsBtn':U.confirmEnd=false;addYears();break;
     case 'endBtn':if(!U.confirmEnd){U.confirmEnd=true;renderTop();setTimeout(()=>{if(U.confirmEnd){U.confirmEnd=false;renderTop()}},5000)}else endGame();break;
-    case 'nextBtn':if(isOnline()&&S.farms.some(x=>!x.ready))break;nextYear();break;
+    case 'nextBtn':case 'nextTop':if(isOnline()&&S.farms.some(x=>!x.ready))break;nextYear();break;
     case 'hideRes':U.hideRes=`${S.code||'L'}-${S.year}`;renderModal();break;
     case 'hideFinal':U.hideRes=`${S.code||'L'}-final`;renderModal();break;
     case 'copyBtn':{const l=joinLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Join link copied.'),()=>{const r=document.createRange();r.selectNodeContents($('jl'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Link selected. Press Ctrl+C to copy.')});break}
