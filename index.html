@@ -606,7 +606,7 @@ function render(){
       +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
       +`<div class="chip">${henIco}<span>Hogs (no field)<br><small>${money(P.hens.c)} a hog</small></span>${ed?`<span class="step"><button id="henM" aria-label="Fewer hogs">−</button><output>${f.hens}</output><button id="henP" aria-label="More hogs">+</button></span>`:`<b>${f.hens}</b>`}</div>`;
     $('ne').innerHTML=nebraska(f,ed);
-    $('sample').textContent=S.sample?'Sample farm. Open the menu to host a game, join one, or play on this device.':(!ed&&on&&S.phase==='plan'?`You're viewing ${f.name}'s farm. Only they can change it.`:'');
+    $('sample').textContent=S.sample?'Sample farm. Open the menu to host a game, join one, or play on this device.':(!ed&&!pick&&on&&S.phase==='plan'?`You're viewing ${f.name}'s farm. Only they can change it.`:'');
     const x=f.fields[U.sel];
     if(ed&&x){const isCrop=x.use&&P[x.use].t!=='herd';
       const opt=k=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${x.use===k}"><b>${q.n}</b><span>${sub}</span></button>`};
@@ -653,7 +653,7 @@ function setSpot(f,i){
 function nebraska(f,ed){
   const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot));
   const sp=f.spot??(mv&&!taken.has(U.pend[f.id])?U.pend[f.id]:null),h=haulTo(sp);
-  let g=`<polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
+  let g=`<rect x="-30" y="-26" width="660" height="330" rx="12" fill="#f6f1e4"/><polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
   for(const lon of[-100.5,-98]){const x=nePt(43,lon)[0];g+=`<path d="M${x} 0V275" stroke="#8a6d3b" stroke-width="1.5" stroke-dasharray="3 5"/>`}
   [['WEST: cattle +1',-102.3],['CENTRAL',-99.25],['EAST: crops +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(40.12,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
   if(h){const a=nePt(SPOTS[sp][1],SPOTS[sp][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
