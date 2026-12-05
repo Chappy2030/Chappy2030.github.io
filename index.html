@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .news p{margin:4px 0 0;color:var(--soft)}
 .news .fx{color:var(--ink);font-weight:600}
 .hostc{border-left:6px solid var(--red)}
-.code{font:700 40px "Zilla Slab",serif;letter-spacing:.08em;white-space:nowrap}
+.code{font:700 40px "Zilla Slab",serif;letter-spacing:.03em;overflow-wrap:anywhere}
 .joinlink{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px}
 .joinlink code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-wrap:anywhere}
 .roster{list-style:none;margin:8px 0;padding:0}
@@ -99,6 +99,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .opt[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
 .opt:disabled{opacity:.45;cursor:not-allowed}
 .grp{font-size:13px;color:var(--soft);margin:10px 0 0}
+.grp .sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px #0003}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
 .check{display:flex;gap:8px;align-items:center;min-height:44px}
 .check input{width:20px;height:20px;accent-color:var(--green)}
@@ -159,7 +160,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .mathbox input,.setup input[type=text]{font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .mathbox input{width:12em}
 .setup input[type=text]{width:100%}
-.setup input.codein{text-transform:uppercase;letter-spacing:.15em;font:700 24px "Zilla Slab",serif;max-width:10em}
+.setup input.codein{letter-spacing:.03em;font:700 22px "Zilla Slab",serif;max-width:100%}
 .board{display:grid;gap:8px;margin:14px 0}
 .bar{display:grid;grid-template-columns:minmax(7em,12em) minmax(0,1fr) auto;gap:10px;align-items:center}
 .bar i{display:block;height:22px;background:var(--gold);border-radius:4px}
@@ -250,7 +251,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>Every town has its own farm map. <b>Prices are for 240 acres</b>: seed, crop, rent and hauling all scale with field size, so a 480-acre field costs and earns double. Crops <b>by the river earn 10% more</b> and need no well. Fields <b>far from the house earn 5% less</b>.</li>
         <li>One crop per field. Or make it a pasture: <b>5 cattle per 240 acres</b> (a 480-acre pasture holds 10), no crops. Want more than 10 hogs? Put <b>hogs on a field</b>: 10 per 240 acres.</li>
         <li>Hogs don't need a field.</li>
-        <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>West</b> farms get +1 on cattle, <b>central</b> farms +1 on irrigated crops (sugar beets, corn, alfalfa), <b>east</b> farms +1 on dryland crops (wheat, oats, sorghum, soybeans).</li>
+        <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. There are 30 towns in 7 groups, each with its own bonus: ranch country (cattle +1), irrigated valley (sugar beets, corn, alfalfa +1), dryland farms (wheat, oats, sorghum, soybeans +1), Panhandle beets (sugar beets +2, alfalfa +1), High Plains wheat (wheat and sorghum +2), hog country (hogs +2) and the dairy belt (dairy +2). <b>Farms pick towns one at a time in a random order.</b></li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
         <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
       </ul>
@@ -265,7 +266,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       </ol>
       <h3 style="margin-top:16px">Playing online</h3>
       <ul>
-        <li>The <b>host</b> starts a game and puts the leaderboard on a big screen. Everyone joins with the code on their own phone or computer.</li>
+        <li>The <b>host</b> starts a game and puts the leaderboard on a big screen. The host names the game and everyone joins by typing that name on their own phone or computer.</li>
         <li>Players plan their farm and press <b>I'm done planning</b>. After the harvest, everyone presses <b>Ready</b>. The host harvests and starts the next year once every farm is ready, or skips the wait; then whatever a farm has planned so far is locked in.</li>
         <li>Games are saved online, so you can stop and pick up again another day on the same device.</li>
       </ul>
@@ -352,12 +353,23 @@ console.assert(WX.length===150&&WX[0].m.join()==='3,3,3,3,3,3,3,3,3,2'&&WX.every
 /* Nebraska: farms pick a home town; crops are hauled to the nearest sale town at HAUL per mile per crop field */
 const HAUL=10,NOSPOT_MI=150;
 const SELL=[['Scottsbluff',41.87,-103.67],['Sidney',41.14,-102.98],['North Platte',41.12,-100.77],['McCook',40.20,-100.63],['Kearney',40.70,-99.08],['Grand Island',40.92,-98.34],['Columbus',41.43,-97.37],['Norfolk',42.03,-97.42],['Lincoln',40.81,-96.70]];
-const SPOTS=[['Chadron',42.83,-103.00],['Alliance',42.10,-102.87],['Ogallala',41.13,-101.72],['Imperial',40.52,-101.64],['Valentine',42.87,-100.55],['Ainsworth',42.55,-99.86],['Broken Bow',41.40,-99.64],['Lexington',40.78,-99.74],['Holdrege',40.44,-99.37],['Burwell',41.78,-99.13],["O'Neill",42.46,-98.65],['York',40.87,-97.59],['Wayne',42.23,-97.02],['Beatrice',40.27,-96.75]];
+/* farm towns: [name, lat, lon, group]. The first 14 keep their index and group so saved games load unchanged. */
+const SPOTS=[['Chadron',42.83,-103.00,'ranch'],['Alliance',42.10,-102.87,'ranch'],['Ogallala',41.13,-101.72,'ranch'],['Imperial',40.52,-101.64,'ranch'],['Valentine',42.87,-100.55,'ranch'],['Ainsworth',42.55,-99.86,'valley'],['Broken Bow',41.40,-99.64,'valley'],['Lexington',40.78,-99.74,'valley'],['Holdrege',40.44,-99.37,'valley'],['Burwell',41.78,-99.13,'valley'],["O'Neill",42.46,-98.65,'valley'],['York',40.87,-97.59,'dryland'],['Wayne',42.23,-97.02,'dryland'],['Beatrice',40.27,-96.75,'dryland'],
+ ['Mitchell',41.94,-103.81,'beets'],['Bridgeport',41.67,-103.10,'beets'],['Kimball',41.24,-103.66,'plains'],['Benkelman',40.05,-101.53,'plains'],['Oshkosh',41.40,-102.34,'plains'],['Gordon',42.80,-102.20,'ranch'],['Thedford',41.98,-100.58,'ranch'],['Arthur',41.57,-101.69,'ranch'],
+ ['Gothenburg',40.93,-100.16,'valley'],['Central City',41.12,-98.00,'valley'],['West Point',41.84,-96.71,'hogs'],['Hartington',42.62,-97.26,'hogs'],['Albion',41.69,-98.00,'hogs'],['Seward',40.91,-97.10,'dairy'],['Wahoo',41.21,-96.62,'dairy'],['Hebron',40.17,-97.59,'dryland']];
+/* town groups: n name, p perk text, c map colour, b bonus multiplier per crop or animal */
+const G={ranch:{n:'Ranch country',p:'Beef and dairy cattle +1',c:'#8a5a2b',b:{beef:1,dairy:1}},
+ valley:{n:'Irrigated valley',p:'Irrigated crops +1',c:'#2f7fb5',b:{potato:1,corn:1,hay:1}},
+ dryland:{n:'Dryland farms',p:'Dryland crops +1',c:'#b8901a',b:{wheat:1,barley:1,sun:1,canola:1}},
+ beets:{n:'Panhandle beets',p:'Sugar beets +2, alfalfa +1',c:'#a8326e',b:{potato:2,hay:1}},
+ plains:{n:'High Plains wheat',p:'Wheat and sorghum +2',c:'#d0782a',b:{wheat:2,sun:2}},
+ hogs:{n:'Hog country',p:'Hogs +2',c:'#d0607d',b:{hens:2}},
+ dairy:{n:'Dairy belt',p:'Dairy cattle +2',c:'#5b6b8a',b:{dairy:2}}};
 const miles=(a,b)=>Math.round(Math.hypot((a[1]-b[1])*69,(a[2]-b[2])*51.7));/* straight-line miles; 51.7 = 69·cos(41.5°) */
-/* regions by longitude: the east grows crops best, the west's ranges raise cattle best */
-const REGION=spot=>spot==null||!SPOTS[spot]?null:SPOTS[spot][2]<-100.5?'west':SPOTS[spot][2]>-98?'east':'central';
-const PERK={west:'Cattle +1 multiplier',central:'Irrigated crops +1 multiplier',east:'Dryland crops +1 multiplier'};
-const bonus=(k,spot)=>{const r=REGION(spot),t=P[k].t;return (r==='east'&&t==='dry')||(r==='central'&&t==='wet')||(r==='west'&&t==='herd')?1:0};
+const REGION=spot=>spot==null||!SPOTS[spot]?null:SPOTS[spot][3];
+/* farm size zone by longitude (bigger plots out west); kept apart from groups so old farms keep their plots */
+const ZONE=spot=>SPOTS[spot][2]<-100.5?'west':SPOTS[spot][2]>-98?'east':'central';
+const bonus=(k,spot)=>{const r=REGION(spot);return r?G[r].b[k]||0:0};
 const haulTo=spot=>spot==null||!SPOTS[spot]?null:SELL.map(s=>({town:s[0],mi:miles(SPOTS[spot],s)})).sort((a,b)=>a.mi-b.mi)[0];
 console.assert(bonus('wheat',12)===1&&bonus('corn',11)===0&&bonus('corn',7)===1&&bonus('wheat',7)===0&&bonus('beef',0)===1&&bonus('beef',11)===0&&bonus('hens',0)===0,'region bonus check');
 console.assert(haulTo(4).town==='North Platte'&&haulTo(4).mi===121&&haulTo(null)===null,'haulTo distance check');
@@ -367,7 +379,7 @@ console.assert(haulTo(4).town==='North Platte'&&haulTo(4).mi===121&&haulTo(null)
 const GW=24,GH=16,RIVER_PCT=10,FAR_PCT=-5,FAR_AT=11,LAYC={};
 function farmLayout(spot){
   const s=spot??0;if(LAYC[s])return LAYC[s];
-  const reg=REGION(s)||'central',maxA={east:6,central:9,west:16}[reg],r=rnd(s*7919+101),fx=s%2,fy=(s>>1)%2,out=[];
+  const reg=ZONE(s),maxA={east:6,central:9,west:16}[reg],r=rnd(s*7919+101),fx=s%2,fy=(s>>1)%2,out=[];
   const carve=([x,y,w,h])=>{const a=w*h;
     if((w<4&&h<4)||a<=4||(a<=maxA&&r()<.55)){out.push([x,y,w,h]);return}
     const v=w<4?false:h<4?true:w>=h,len=v?w:h,cut=2+Math.floor(r()*(len-3));
@@ -488,7 +500,7 @@ function harvestFarm(f,w,mi,year){
     /* each field also gets its own luck this year: −10% to +10% in steps of 5 */
     const pv=prevUse.get(plotOf(x,i)),rot=!pv||isAni(pv)||isAni(x.use)||pv===x.use?0:pv==='canola'||pv==='hay'?10:5;/* bonus only: a new crop on the plot +5%, after soybeans or alfalfa +10% */
     const pl=lay[plotOf(x,i)],luck=[-10,-5,0,5,10][Math.floor(Math.random()*5)],pct=(pl?plotPct(pl,x.use):0)+luck+rot;
-    const u=isAni(x.use)?x.n:1;lines.push({l:q.n+(isAni(x.use)?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${REGION(g.spot)} +${b})`:'')+(x.use==='dairy'&&milk?`, milk price ${milk>0?'+':'−'}${Math.abs(milk)}`:'')+(pl?`, ${pl.acres} ac${pl.river&&!isAni(x.use)?', river':''}${pl.far?', far':''}`:'')+(rot?`, rotation +${rot}%`:'')+(luck?`, luck ${luck>0?'+':'−'}${Math.abs(luck)}%`:''),cost:isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)),m:v,pct,inc:Math.round((isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)))*v*(1+pct/100))});
+    const u=isAni(x.use)?x.n:1;lines.push({l:q.n+(isAni(x.use)?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${G[REGION(g.spot)].n} +${b})`:'')+(x.use==='dairy'&&milk?`, milk price ${milk>0?'+':'−'}${Math.abs(milk)}`:'')+(pl?`, ${pl.acres} ac${pl.river&&!isAni(x.use)?', river':''}${pl.far?', far':''}`:'')+(rot?`, rotation +${rot}%`:'')+(luck?`, luck ${luck>0?'+':'−'}${Math.abs(luck)}%`:''),cost:isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)),m:v,pct,inc:Math.round((isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)))*v*(1+pct/100))});
     if(x.bin&&!isAni(x.use)){const L=lines[lines.length-1];stored.push({k:x.use,v:L.inc});L.l+=' — stored in a grain bin';L.st=L.inc;L.inc=0}});
   const nField=lines.length;
   /* grain sold from last year's bins: +BIN_PREMIUM%, then this year's market news moves the price (each multiplier point is a third) */
@@ -526,7 +538,7 @@ const canEdit=f=>!!f&&f.spot!=null&&S.phase==='plan'&&(!isOnline()||f.id===S.me)
 
 function newLocal(names,math){
   const s={mode:'local',farms:names.map((n,i)=>({id:String(i),name:n,cash:LOAN,wells:0,barn:0,fields:emptyFields(),hens:0,hist:[],res:null,last:null,ready:false})),
-    year:1,years:BASEYEARS,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:-1,phase:'plan',math:!!math,sample:false};
+    year:1,years:BASEYEARS,wDeck:deck(WX.length),mDeck:deck(MK.length),market:0,weather:-1,phase:'plan',math:!!math,sample:false,seed:String(Math.random())};
   s.market=s.mDeck.pop();return s;
 }
 function sample(){
@@ -555,9 +567,9 @@ if(fbReady){
   db.ref('.info/connected').on('value',s=>{connected=!!s.val();if(isOnline())renderTop()});
 }
 const gpath=(...p)=>['games',S.code,...p].join('/');
-const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const newCode=()=>Array.from({length:5},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
-const fbErr=e=>{console.error(e);U.busy=false;U.err=/PERMISSION/i.test(e&&e.message||'')?'The game server refused that. Check the code, or ask the host.':'Could not reach the game server. Check your internet and try again.';renderModal()};
+/* the host names the game; its key is that name in capitals with only letters and numbers, so "Mrs. Lee P3" and "mrs lee p3" both join MRSLEEP3 */
+const gkey=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20);
+const fbErr=e=>{console.error(e);U.busy=false;U.err=/PERMISSION/i.test(e&&e.message||'')?'The game server refused that. Check the game name, or ask the host.':'Could not reach the game server. Check your internet and try again.';renderModal()};
 
 function stopOnline(){if(gameRef){gameRef.off();gameRef=null}}
 function fromSnap(code,me,v){
@@ -567,14 +579,14 @@ function fromSnap(code,me,v){
       hist:toArr(s.hist),res:s.res?{...s.res,lines:toArr(s.res.lines),other:toArr(s.res.other),extra:s.res.extra||0,note:s.res.note||''}:null,
       last:s.last?{fields:normFields(s.last.fields),hens:s.last.hens||0}:null,joined:s.joined||0}})
     .sort((a,b)=>a.joined-b.joined||a.name.localeCompare(b.name));
-  return{mode:'online',code,me,host:m.host===me,year:m.year,years:m.years||BASEYEARS,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,deadline:m.deadline||0,farms};
+  return{mode:'online',code,title:m.title||code,me,host:m.host===me,year:m.year,years:m.years||BASEYEARS,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,deadline:m.deadline||0,farms};
 }
 async function openGame(code){
   U.busy=true;U.err='';renderModal();
   try{
     const me=await authP;
     const snap=await db.ref('games/'+code+'/meta').get();
-    if(!snap.exists()){U.busy=false;U.err=`No game with code ${code}. Check the code with your host.`;forgetGame(code);renderModal();return}
+    if(!snap.exists()){U.busy=false;U.err=`No game called ${code}. Check the name with your host.`;forgetGame(code);renderModal();return}
     stopOnline();let first=true;
     gameRef=db.ref('games/'+code);
     gameRef.on('value',s=>{
@@ -596,13 +608,14 @@ async function openGame(code){
     },fbErr);
   }catch(e){fbErr(e)}
 }
-async function hostGame(math,name){
+async function hostGame(math,name,title){
   U.busy=true;U.err='';renderModal();
   try{
-    const me=await authP;let code=newCode();
-    for(let i=0;i<5&&(await db.ref('games/'+code+'/meta').get()).exists();i++)code=newCode();
+    const me=await authP,code=gkey(title);
+    if(code.length<3){U.busy=false;U.err='Give the game a name with at least 3 letters or numbers.';renderModal();return}
+    if((await db.ref('games/'+code+'/meta').get()).exists()){U.busy=false;U.err=`There is already a game called ${title}. Pick another name.`;renderModal();return}
     const wDeck=deck(WX.length),mDeck=deck(MK.length),market=mDeck.pop();
-    await db.ref('games/'+code+'/meta').set({host:me,created:firebase.database.ServerValue.TIMESTAMP,year:1,years:BASEYEARS,phase:'plan',market,weather:-1,wDeck,mDeck,math:!!math});
+    await db.ref('games/'+code+'/meta').set({host:me,created:firebase.database.ServerValue.TIMESTAMP,year:1,years:BASEYEARS,phase:'plan',market,weather:-1,wDeck,mDeck,math:!!math,title:title.slice(0,24)});
     if(name){await joinWrite(code,me,name);U.hostFarm=true}
     rememberGame(code,'host','');
     await openGame(code);
@@ -619,7 +632,7 @@ async function joinGame(code,name){
   U.busy=true;U.err='';renderModal();
   try{
     const me=await authP;
-    if(!(await db.ref('games/'+code+'/meta').get()).exists()){U.busy=false;U.err=`No game with code ${code}. Check the code with your host.`;renderModal();return}
+    if(!(await db.ref('games/'+code+'/meta').get()).exists()){U.busy=false;U.err=`No game called ${code}. Check the name with your host.`;renderModal();return}
     await joinWrite(code,me,name);rememberGame(code,'player',name);
     await openGame(code);
   }catch(e){fbErr(e)}
@@ -814,7 +827,7 @@ function renderTop(){
   $('dots').innerHTML=Array.from({length:Y()},(_,i)=>`<i class="${i+1<S.year||S.phase==='final'?'on':i+1===S.year?'now':''}"></i>`).join('');
   $('cashTop').textContent=f?money(f.cash):'–';
   $('cashStat').hidden=bigScreen();
-  $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span><span class="tmr"></span>`:'';
+  $('gameStat').innerHTML=isOnline()?`<small>Game</small><b>${esc(S.title)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span><span class="tmr"></span>`:'';
   if(bigScreen())$('farmName').textContent='Host screen';
   const vb=$('viewBtn');vb.hidden=!(isOnline()&&S.host&&meFarm());vb.textContent=bigScreen()?'My farm':'Leaderboard';
   const mb=$('mathBtn');mb.hidden=S.sample||(isOnline()&&!S.host);mb.setAttribute('aria-pressed',S.math);
@@ -837,7 +850,7 @@ function render(){setTimeout(maybeTour,400);
   const showTabs=S.farms.length>1&&(!on||S.host&&!meFarm());
   $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
   if(!f){
-    $('map').hidden=$('yard').hidden=false;$('board').classList.remove('picking');$('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
+    $('map').hidden=$('yard').hidden=false;$('board').classList.remove('picking');$('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Players join with the game name <b>${esc(S.title)}</b>.`:'No farm here yet.';
     $('yard').innerHTML='';$('ne').innerHTML='';$('sample').textContent='';$('editor').innerHTML='';$('ledger').innerHTML='';
   }else{
     const p=plan(f),left=f.cash-p.total;
@@ -909,7 +922,11 @@ function render(){setTimeout(maybeTour,400);
 const NE_OUT=[[43,-104.05],[43,-98.5],[42.85,-97.0],[42.5,-96.6],[42.0,-96.1],[41.5,-95.9],[41.0,-95.85],[40.6,-95.6],[40.0,-95.31],[40.0,-102.05],[41.0,-102.05],[41.0,-104.05]];
 const nePt=(lat,lon)=>[Math.round((lon+104.05)/8.74*600),Math.round((43-lat)/3*275)];
 /* a farm picks its town once, before it plans anything; U.pend holds the not-yet-locked choice */
-const canMove=f=>!!f&&f.spot==null&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
+/* towns are picked one farm at a time in a random order, fixed per game */
+const hsh=s=>[...s].reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619)>>>0,2166136261);
+const pickOrder=()=>[...S.farms].sort((a,b)=>hsh((S.code||S.seed||'')+a.id)-hsh((S.code||S.seed||'')+b.id));
+const upNext=()=>pickOrder().find(o=>o.spot==null);
+const canMove=f=>!!f&&f.spot==null&&S.phase==='plan'&&upNext()===f&&(!isOnline()||f.id===S.me);
 function pickSpot(f,i){if(canMove(f)&&SPOTS[i]){U.pend[f.id]=i;render()}}
 function setSpot(f,i){
   if(!canMove(f)||!SPOTS[i])return;
@@ -921,24 +938,24 @@ function nebraska(f,ed){
   const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot));
   const sp=f.spot??(mv&&!taken.has(U.pend[f.id])?U.pend[f.id]:null),h=haulTo(sp);
   let g=`<rect x="-30" y="-26" width="660" height="350" rx="12" fill="#f6f1e4"/><polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
-  for(const lon of[-100.5,-98]){const x=nePt(43,lon)[0];g+=`<path d="M${x} 0V275" stroke="#8a6d3b" stroke-width="1.5" stroke-dasharray="3 5"/>`}
-  [['WEST: cattle +1',-102.3],['CENTRAL: irrigated +1',-99.25],['EAST: dryland +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(39.72,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
+  Object.values(G).forEach((q,j)=>{const x=-14+(j%4)*165,y=j<4?293:313;g+=`<circle cx="${x+6}" cy="${y-4}" r="6" fill="${q.c}" stroke="#fff" stroke-width="1.5"/><text x="${x+16}" y="${y}" font-size="12.5" font-weight="700" fill="#5e3d27">${q.n}</text>`});
   if(h){const a=nePt(SPOTS[sp][1],SPOTS[sp][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
   /* labels: each name tries above, below, right, left of its marker and takes the first spot that hits no other name or marker */
   const boxes=[...SELL.map(s=>nePt(s[1],s[2])),...SPOTS.map(s=>nePt(s[1],s[2]))].map(([x,y])=>[x-9,y-9,18,18]);
   const hit=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
   const label=(t,x,y,bold,fill)=>{const w=t.length*7.4,c=[[0,-13,'middle'],[0,25,'middle'],[12,5,'start'],[-12,5,'end'],[0,-28,'middle'],[0,40,'middle']];
     const box=([dx,dy,a])=>[a==='middle'?x+dx-w/2:a==='start'?x+dx:x+dx-w,y+dy-12,w,15];
-    const pick=c.find(p=>!boxes.some(b=>hit(box(p),b)))||c[0];boxes.push(box(pick));
+    const pick=c.find(p=>!boxes.some(b=>hit(box(p),b)))||(bold?c[0]:null);if(!pick)return '';boxes.push(box(pick));
     return `<text x="${x+pick[0]}" y="${y+pick[1]}" text-anchor="${pick[2]}" font-size="14" font-weight="${bold?700:500}" fill="${fill}" stroke="#f6f1e4" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`};
   for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/>`+label(s[0],x,y,false,'#7a4a12')}
   SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=sp===i,tk=taken.has(i),pick=mv&&!tk;
-    g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/>${label(s[0],x,y,me,'#2a1a10')}</g>`});
-  const R=REGION(sp),msg=h?`<b>${PERK[R]}</b> · sells in ${h.town}, ${h.mi} mi · hauling ${money(h.mi*HAUL)} a crop field`
+    g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':G[s[3]].c}" stroke="#fff" stroke-width="2"/>${label(s[0],x,y,me,'#2a1a10')}</g>`});
+  const R=REGION(sp),msg=h?`<b>${G[R].n}: ${G[R].p}</b> · sells in ${h.town}, ${h.mi} mi · hauling ${money(h.mi*HAUL)} a crop field`
     :`Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
-  const town=i=>{const d=haulTo(i),tk=taken.has(i);return `<button class="town" data-spot="${i}" aria-pressed="${sp===i}" ${tk?'disabled':''}><b>${esc(SPOTS[i][0])}${tk?' (taken)':''}</b><small>Bonus: ${PERK[REGION(i)]}</small><small>${d.mi} mi to ${d.town} · ${money(d.mi*HAUL)} a crop field</small></button>`};
-  const towns=mv?`<div class="towns">${['west','central','east'].map(r=>`<div><p class="grp">${r[0].toUpperCase()+r.slice(1)}: ${PERK[r]}</p>${SPOTS.map((s,i)=>REGION(i)===r?town(i):'').join('')}</div>`).join('')}</div>`:'';
-  const head=mv?`<h2>Step 1: Where is ${esc(f.name)}?</h2><p>Tap a town below or on the map, then press <b>Lock in</b>. You can't move later.</p>`:f.spot!=null?`<h2>${esc(f.name)} is in ${esc(SPOTS[f.spot][0])}</h2>`:'<h2>Your farm in Nebraska</h2>';
+  const town=i=>{const d=haulTo(i),tk=taken.has(i);return `<button class="town" data-spot="${i}" aria-pressed="${sp===i}" ${tk?'disabled':''}><b>${esc(SPOTS[i][0])}${tk?' (taken)':''}</b><small>Bonus: ${G[REGION(i)].p}</small><small>${d.mi} mi to ${d.town} · ${money(d.mi*HAUL)} a crop field</small></button>`};
+  const towns=mv?`<div class="towns">${Object.keys(G).map(r=>`<div><p class="grp"><i class="sw" style="background:${G[r].c}"></i>${G[r].n}: ${G[r].p}</p>${SPOTS.map((s,i)=>REGION(i)===r?town(i):'').join('')}</div>`).join('')}</div>`:'';
+  const nx=upNext(),order=S.farms.length>1&&nx?`<p class="note">Pick order: ${pickOrder().map((o,j)=>`${j+1}. ${o===nx?`<b>${esc(o.name)} (picking now)</b>`:esc(o.name)+(o.spot!=null?` ✓ ${esc(SPOTS[o.spot][0])}`:'')}`).join(' · ')}</p>`:'';
+  const head=(mv?`<h2>Step 1: Where is ${esc(f.name)}?</h2><p>Tap a town below or on the map, then press <b>Lock in</b>. You can't move later.</p>`:f.spot!=null?`<h2>${esc(f.name)} is in ${esc(SPOTS[f.spot][0])}</h2>`:S.phase==='plan'&&nx?`<h2>Waiting for ${esc(nx.name)} to pick a town</h2><p>Farms pick in a random order. You're next once everyone ahead of you picks.</p>`:'<h2>Your farm in Nebraska</h2>')+order;
   const lock=mv?`<div class="row"><button class="big" id="lockSpot" ${h?'':'disabled'}>${h?`Lock in ${esc(SPOTS[sp][0])}`:'Tap a town first'}</button></div>`:'';
   return `${head}<svg viewBox="-30 -26 660 350" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg>${towns}<p>${msg}</p>${lock}`;
 }
@@ -957,7 +974,7 @@ function teacherReport(){
     body{font:14px/1.4 system-ui,sans-serif;color:#222;margin:24px;max-width:1000px}h1{margin:0 0 4px}h2{margin:22px 0 4px;font-size:18px}small{color:#666;font-weight:400}
     table{border-collapse:collapse;width:100%;margin-top:6px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2e8}td:nth-child(n+5){white-space:nowrap;text-align:right}
     .st td:last-child{text-align:right}.noprint{margin:10px 0}@media print{.noprint{display:none}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}</style></head><body>
-    <h1>That Farm Game: teacher report</h1><p>${isOnline()?`Game ${q(S.code)} · `:''}Year ${S.year} of ${Y()}${fin?' · game over':''} · ${fs.length} farm${fs.length===1?'':'s'} · ${new Date().toLocaleDateString()}</p>
+    <h1>That Farm Game: teacher report</h1><p>${isOnline()?`Game ${q(S.title)} · `:''}Year ${S.year} of ${Y()}${fin?' · game over':''} · ${fs.length} farm${fs.length===1?'':'s'} · ${new Date().toLocaleDateString()}</p>
     <div class="noprint"><button onclick="print()">Print or save as PDF</button></div>
     <h2>Standings</h2><table class="st"><tr><th>Place</th><th>Farm</th><th>Cash</th></tr>${fs.map((f,i)=>`<tr><td>${i+1}</td><td>${q(f.name)}</td><td>${money(fin?f.cash-PAYBACK:f.cash)}</td></tr>`).join('')}</table>
     ${fs.map(farmHTML).join('')}
@@ -974,7 +991,7 @@ const TOUR=[
   ['#yard','Your farmyard','Milk silos, grain bins, wells, hogs, lottery tickets and bank loans. Use − and + to change them.'],
   ['#ledger','This year\'s spending','Everything you are spending adds up here, with the cash you will have left.'],
   ['#news','The wild card','It stays secret until harvest, and it can help or hurt.'],
-  ['#ne','Your town','Your crops are hauled to the nearest sale town. Each region gives a bonus.'],
+  ['#ne','Your town','Your crops are hauled to the nearest sale town. Each group of towns gives a bonus.'],
   ['#harvestBtn,#readyBtn','When you are done','Press this when your planting is finished. In a live game it tells the host you are ready.'],
   ['#menuBtn','Menu','Start a new game, host one or join one. You can take this tour again from the menu.']];
 function tour(i){
@@ -1051,7 +1068,7 @@ function renderStage(){
     ${n?`<div class="podium">${pod(fs[1],2)}${pod(fs[0],1)}${pod(fs[2],3)}</div>
       ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li data-fid="${esc(f.id)}" style="--p:${Math.max(0,Math.min(100,val(f)/Math.max(1,...fs.map(val))*100)).toFixed(1)}%"><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}
       ${fin&&n?finalExtras(fs):''}`
-      :`<div class="empty-lb" style="margin-top:18px">Waiting for farms to join…<br>Players go to <b>${esc(location.host+location.pathname)}</b> and enter <b>${esc(S.code)}</b></div>`}</div>`;
+      :`<div class="empty-lb" style="margin-top:18px">Waiting for farms to join…<br>Players go to <b>${esc(location.host+location.pathname)}</b> and enter <b>${esc(S.title)}</b></div>`}</div>`;
   const m=MK[S.market];
   const news=S.phase==='plan'?`<div class="news"><p class="lbl">Wild card for Year ${S.year}</p><h3>?</h3><p>Revealed at harvest.</p></div>`:wildCard(m);
   let mid='',btn='';
@@ -1069,7 +1086,7 @@ function renderStage(){
     mid=`<p>The game ended after Year ${S.year}. Press <b>+3 years</b> at the top to keep playing.</p>`;
     btn=`<button class="big" id="menuBtn2">Back to the menu</button><button class="ghost" id="reportBtn2">Teacher report</button>`;
   }
-  flip($('stage'),()=>$('stage').innerHTML=left+`<div class="panel"><p class="lbl">Join at ${esc(location.host+location.pathname)} with code</p><div class="code">${esc(S.code)}</div>
+  flip($('stage'),()=>$('stage').innerHTML=left+`<div class="panel"><p class="lbl">Join at ${esc(location.host+location.pathname)} with the game name</p><div class="code">${esc(S.title)}</div>
     <div class="joinlink"><code id="jl">${esc(joinLink())}</code><button class="ghost" id="copyBtn">Copy link</button></div>${mid}${btn}</div>`);
 }
 function resultsTable(f,show,m){
@@ -1102,8 +1119,8 @@ function landingHTML(){
   return `<h2 id="mh">That Farm Game</h2><p class="note">by @chappywashere · Ten years, one bank loan, and whatever the weather brings.</p>
     ${cont.length?`<h3 style="margin-top:16px">Pick up where you left off</h3><div class="cont">${cont.join('')}</div>`:''}
     <div class="menu">
-      <button class="mcard" id="goHost" ${fbReady?'':'disabled'}><b>Host a game</b><span>Show the leaderboard on a big screen. Players join with a code on their own devices, and you run the years.</span></button>
-      <button class="mcard" id="goJoin" ${fbReady?'':'disabled'}><b>Join a game</b><span>Got a code from your host? Enter it here.</span></button>
+      <button class="mcard" id="goHost" ${fbReady?'':'disabled'}><b>Host a game</b><span>Show the leaderboard on a big screen. Players join on their own devices by typing the game's name. and you run the years.</span></button>
+      <button class="mcard" id="goJoin" ${fbReady?'':'disabled'}><b>Join a game</b><span>Type the game name your host gave you.</span></button>
       <button class="mcard" id="goLocal"><b>Play on this device</b><span>1 to 4 farms take turns on one screen. No internet needed.</span></button>
     </div><div class="row" style="margin-top:8px"><button class="ghost" id="tourBtn">Take the button tour</button>
     </div>
@@ -1115,14 +1132,15 @@ function renderModal(){
   const el=$('modal');let h='';
   const wrap=x=>`<div class="veil"><div class="modal setup" role="dialog" aria-modal="true" aria-labelledby="mh">${x}</div></div>`;
   if(U.modal==='landing')h=wrap(landingHTML());
-  else if(U.modal==='host')h=wrap(`<h2 id="mh">Host a game</h2><p>Your screen becomes the big leaderboard: put it on a projector or TV. Players join with a code on their own devices. You run the years: harvest when you're ready, then start the next one.</p>
+  else if(U.modal==='host')h=wrap(`<h2 id="mh">Host a game</h2><p>Your screen becomes the big leaderboard: put it on a projector or TV. Players join on their own devices by typing the game's name. You run the years: harvest when you're ready, then start the next one.</p>
     <p class="note">The game runs ${BASEYEARS} years. You can end it early or add ${ADDYEARS} more years at a time.</p>
+    <label style="color:var(--ink);display:block;margin:10px 0">Name your game <small>(players type this to join)</small><br><input id="gameName" maxlength="24" placeholder="e.g. Mrs Lee Period 3" value="${esc(U.gameName||'')}" style="width:100%;margin-top:4px"></label>
     <label style="color:var(--ink);display:block;margin:10px 0">Want to play too? Name your farm <small>(leave empty to just host)</small><br><input id="hostName" maxlength="30" placeholder="Your farm name" style="width:100%;margin-top:4px"></label>
     <label class="check" style="color:var(--ink)"><input type="checkbox" id="hostMath"> Do the math: players work out their own income</label>
     ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}
     <div class="row"><button class="big" id="createBtn" ${U.busy?'disabled':''}>${U.busy?'Creating…':'Create game'}</button></div><button class="lnk" id="backBtn">Back</button>`);
-  else if(U.modal==='join')h=wrap(`<h2 id="mh">Join a game</h2><p>Ask your host for the game code.</p>
-    <label for="joinCode">Game code</label><input type="text" class="codein" id="joinCode" maxlength="5" autocomplete="off" value="${esc(U.joinCode||'')}">
+  else if(U.modal==='join')h=wrap(`<h2 id="mh">Join a game</h2><p>Ask your host for the game name.</p>
+    <label for="joinCode">Game name</label><input type="text" class="codein" id="joinCode" maxlength="24" autocomplete="off" value="${esc(U.joinCode||'')}">
     <label for="joinName">Your farm name</label><input type="text" id="joinName" maxlength="30" placeholder="e.g. Twin Oaks Farm">
     ${U.err?`<p class="warn">${esc(U.err)}</p>`:''}
     <div class="row"><button class="big" id="joinBtn" ${U.busy?'disabled':''}>${U.busy?'Joining…':'Join'}</button></div><button class="lnk" id="backBtn">Back</button>`);
@@ -1217,10 +1235,10 @@ document.addEventListener('click',e=>{
     case 'goJoin':U.modal='join';U.err='';renderModal();break;
     case 'goLocal':U.modal='local';U.err='';renderModal();break;
     case 'backBtn':goMenu();break;
-    case 'createBtn':hostGame($('hostMath').checked,$('hostName').value.trim().slice(0,30));break;
+    case 'createBtn':U.gameName=$('gameName').value.trim();hostGame($('hostMath').checked,$('hostName').value.trim().slice(0,30),U.gameName);break;
     case 'viewBtn':U.hostFarm=!U.hostFarm;U.active=Math.max(0,S.farms.findIndex(x=>x.id===S.me));render();scrollTo({top:0});break;
-    case 'joinBtn':{const c=$('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),n=$('joinName').value.trim().slice(0,30);
-      U.joinCode=c;if(c.length!==5){U.err='Game codes have 5 letters and numbers.';renderModal();break}
+    case 'joinBtn':{const c=gkey($('joinCode').value),n=$('joinName').value.trim().slice(0,30);
+      U.joinCode=c;if(c.length<3){U.err='Type the game name your host gave you.';renderModal();break}
       if(!n){U.err='Give your farm a name.';renderModal();break}
       joinGame(c,n);break}
     case 'nM':readNames();if(U.setupN>1)U.setupN--;renderModal();break;
@@ -1236,7 +1254,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinN
 /* ---------- start ---------- */
 S=sample();
 const q=new URLSearchParams(location.search).get('join');
-if(q&&fbReady){U.modal='join';U.joinCode=q.toUpperCase().slice(0,5)}
+if(q&&fbReady){U.modal='join';U.joinCode=gkey(q)}
 render();
 }
 </script>
