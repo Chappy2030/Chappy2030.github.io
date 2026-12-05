@@ -697,7 +697,10 @@ function county(L){
   for(let n=0;n<30;n++)gv+=`<circle cx="${(r()*20).toFixed(1)}" cy="${(r()*20).toFixed(1)}" r=".6" fill="${n%2?'#c4b68c':'#ebe1c4'}"/>`;
   let g=`<defs><pattern id="grass" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#a3b27c"/>${gr}</pattern><pattern id="gravel" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#dccfa9"/>${gv}</pattern></defs><rect width="600" height="400" fill="url(#gravel)"/>`;
   /* gravel section roads with grassy ditches between the fields */
-  for(const p of L.plots)g+=`<rect x="${p.x*25+2}" y="${p.y*25+2}" width="${p.w*25-4}" height="${p.h*25-4}" fill="#86985d"/><rect x="${p.x*25+4}" y="${p.y*25+5}" width="${p.w*25-8}" height="${p.h*25-10}" fill="url(#grass)"/>`;
+  /* neighbours' land, each plot one of: corn stalks, black tilled dirt, wheat stubble, or grass; rows run either way */
+  const FAL=[['#c8b483','#b09a66',1.5,5,'#ddd0a5'],['#6e5036','#5a412d',2,4,'#7f6043'],['#d8c48c','#c2ac72',.8,2.5,'#e8d9a8']];
+  g=g.replace('</defs>',FAL.flatMap((f,t)=>[0,90].map(o=>{let s=`<pattern id="fal${t}${o}" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(${o})"><rect width="40" height="40" fill="${f[0]}"/>`;for(let y=f[3]/2;y<40;y+=f[3])s+=`<path d="M0 ${y}h40" stroke="${f[1]}" stroke-width="${f[2]}"/>`;for(let n=0;n<12;n++)s+=`<circle cx="${(r()*40).toFixed(1)}" cy="${(r()*40).toFixed(1)}" r=".7" fill="${f[4]}"/>`;return s+'</pattern>'})).join('')+'</defs>');
+  for(const p of L.plots){const t=r(),fill=t<.4?'url(#grass)':`url(#fal${Math.floor((t-.4)/.2)}${r()<.5?0:90})`;g+=`<rect x="${p.x*25+2}" y="${p.y*25+2}" width="${p.w*25-4}" height="${p.h*25-4}" fill="#86985d"/><rect x="${p.x*25+4}" y="${p.y*25+5}" width="${p.w*25-8}" height="${p.h*25-10}" fill="${fill}"/><rect x="${p.x*25+4}" y="${p.y*25+5}" width="${p.w*25-8}" height="${p.h*25-10}" fill="#000" opacity="${(r()*.08).toFixed(2)}"/>`}
   const[hx,hy]=[L.house[0]*25,L.house[1]*25];
   /* farmstead: shelterbelt on two sides, gravel yard, house, red barn, machine shed, grain bins */
   g+=`<rect x="${hx+4}" y="${hy+5}" width="92" height="90" fill="#8fa55f"/><rect x="${hx+22}" y="${hy+28}" width="66" height="58" rx="4" fill="#d2c39b"/><path d="M${hx+55} ${hy+86}v10" stroke="#d2c39b" stroke-width="8"/>`;
