@@ -49,7 +49,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .free>span:first-child{color:#fff;text-shadow:0 1px 3px #000;font-size:12px;text-align:center}.free small{display:block;font-weight:400}
 .free:hover{background:#ffffff40}.map.painting .field,.map.painting .free{cursor:var(--brush,pointer)}
 .badges{position:absolute;top:4px;right:4px;display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
-.badges i{font-style:normal;background:#1a1f14b3;color:#fff;font-size:10px;font-weight:600;letter-spacing:.03em;border-radius:99px;padding:0 6px;line-height:15px;backdrop-filter:blur(2px)}.badges i.riv{background:#2f6a9ecc;padding:0 3px;font-size:10px}
+.badges i{font-style:normal;background:#1a1f14b3;color:#fff;font-size:10px;font-weight:600;letter-spacing:.03em;border-radius:99px;padding:0 6px;line-height:15px;backdrop-filter:blur(2px)}.badges i.riv{background:#2f6a9ecc;padding:0 3px;font-size:10px}.badges i.irr{background:#3d7a2ccc;padding:0 3px}
 .field svg{display:block;width:100%;height:100%}
 .field.sel{outline:4px solid var(--gold);outline-offset:-4px}
 .field .cap{position:absolute;left:5px;right:5px;bottom:3px;color:#fff;font-size:12px;line-height:1.3;text-align:left;display:flex;justify-content:space-between;align-items:baseline;gap:6px;letter-spacing:.02em;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 4px #000c}.field .cap b{text-transform:uppercase;font-size:11px;letter-spacing:.06em}.field .cap span{opacity:.9;font-size:11px}
@@ -264,6 +264,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <ul>
         <li><b>Wells</b> ($1,000) are needed for irrigated crops, one per irrigated field. You keep them forever.</li>
         <li><b>Milk silos</b> ($5,000 each, keep forever): each one holds 10 dairy cows. Dairy pays more on average, but the milk price swings from −2 to +3 on the multiplier every year.</li>
+        <li><b>Variety</b>: every different crop or animal you raise adds 4% to what your farm grows, up to +20% for 6 kinds.</li>
+        <li><b>Crop rotation</b>: plant a different crop on a field than last year for +5%, or +10% after soybeans or alfalfa (they feed the soil).</li>
         <li><b>Bank loan</b>: borrow up to $100,000 in $10,000 steps. You pay 10% interest every year on what you owe, and the loan is paid back from your cash at the end. Use − to repay early.</li>
         <li><b>Grain bins</b> ($2,000 each, keep forever): tick "Store in a grain bin" on a crop field. That harvest is not sold; next year it sells for 10% more, moved up or down by next year's market news (each point is a third). Grain left at the end is sold at its value.</li>
         <li><b>Buy land</b> ($5,000 per 240 acres, once): select rented fields and press Buy. No more rent, they come back every year, and the land is sold for what you paid at the end.</li>
@@ -292,7 +294,7 @@ const P={
 /* the wild card stays secret until harvest, then shows as a big gold card */
 const wildCard=m=>`<div class="wild"><p class="lbl" style="color:#fffc">Wild card</p><h3>${m.t}</h3><p>${m.d}</p><p class="fx">${m.fx}</p></div>`;
 const isAni=k=>P[k].t==='herd'||P[k].t==='coop';/* cattle and hogs go by head; everything else is a crop */
-const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=5,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10;
+const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=5,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10,VARIETY=4,MAXVARIETY=20;
 /* weather: every year draws a spring and a summer; each adds to a normal ×3 year for
    [wheat, oats, sorghum, soybeans, sugar beets, corn, alfalfa, beef, dairy, hogs]. 12 springs × 12 summers = 144 outcomes. */
 const SPRING=[
@@ -457,16 +459,23 @@ function harvestFarm(f,w,mi,year){
   const lay=farmLayout(g.spot).plots;
   /* milk price swings hard each year: −2 to +3 on the dairy multiplier, +0.86 on average (higher return, more risk) */
   const milk=[-2,-1,0,1,2,3,3][Math.floor(Math.random()*7)];
+  /* crop rotation: what grew on each plot last year */
+  const prevUse=new Map(toArr(f.last&&f.last.fields).map((x,i)=>[plotOf(x,i),x.use]));
   g.fields.forEach((x,i)=>{if(!x.use)return;const q=P[x.use],b=bonus(x.use,g.spot);let v=mult(x.use)+b;
     if(x.use==='dairy')v=Math.max(0,v+milk);
     if(!isAni(x.use)&&x.ins&&v<1)v=1;
     /* each field also gets its own luck this year: −10% to +10% in steps of 5 */
-    const pl=lay[plotOf(x,i)],luck=[-10,-5,0,5,10][Math.floor(Math.random()*5)],pct=(pl?plotPct(pl,x.use):0)+luck;
-    const u=isAni(x.use)?x.n:1;lines.push({l:q.n+(isAni(x.use)?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${REGION(g.spot)} +${b})`:'')+(x.use==='dairy'&&milk?`, milk price ${milk>0?'+':'−'}${Math.abs(milk)}`:'')+(pl?`, ${pl.acres} ac${pl.river&&!isAni(x.use)?', river':''}${pl.far?', far':''}`:'')+(luck?`, luck ${luck>0?'+':'−'}${Math.abs(luck)}%`:''),cost:isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)),m:v,pct,inc:Math.round((isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)))*v*(1+pct/100))});
+    const pv=prevUse.get(plotOf(x,i)),rot=!pv||isAni(pv)||isAni(x.use)||pv===x.use?0:pv==='canola'||pv==='hay'?10:5;/* bonus only: a new crop on the plot +5%, after soybeans or alfalfa +10% */
+    const pl=lay[plotOf(x,i)],luck=[-10,-5,0,5,10][Math.floor(Math.random()*5)],pct=(pl?plotPct(pl,x.use):0)+luck+rot;
+    const u=isAni(x.use)?x.n:1;lines.push({l:q.n+(isAni(x.use)?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${REGION(g.spot)} +${b})`:'')+(x.use==='dairy'&&milk?`, milk price ${milk>0?'+':'−'}${Math.abs(milk)}`:'')+(pl?`, ${pl.acres} ac${pl.river&&!isAni(x.use)?', river':''}${pl.far?', far':''}`:'')+(rot?`, rotation +${rot}%`:'')+(luck?`, luck ${luck>0?'+':'−'}${Math.abs(luck)}%`:''),cost:isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)),m:v,pct,inc:Math.round((isAni(x.use)?q.c*u:byAc(q.c,acOf(pl)))*v*(1+pct/100))});
     if(x.bin&&!isAni(x.use)){const L=lines[lines.length-1];stored.push({k:x.use,v:L.inc});L.l+=' — stored in a grain bin';L.inc=0}});
+  const nField=lines.length;
   /* grain sold from last year's bins: +BIN_PREMIUM%, then this year's market news moves the price (each multiplier point is a third) */
   for(const s of toArr(f.stored)){const d=(m.mult&&m.mult[s.k])||0,x=+((1+BIN_PREMIUM/100)*Math.max(0,3+d)/3).toFixed(2);lines.push({l:`${P[s.k].n} sold from a grain bin${d?` (market ${d>0?'+':'−'}${Math.abs(d)})`:''}`,cost:s.v,m:x,inc:Math.round(s.v*x)})}
   if(g.hens){const v=mult('hens');lines.push({l:`Hogs ×${g.hens}`,cost:g.hens*P.hens.c,m:v,inc:g.hens*P.hens.c*v})}
+  /* variety: each extra kind of crop or animal adds VARIETY% to what the farm grew, up to MAXVARIETY% */
+  {const kinds=new Set([...g.fields.map(x=>x.use).filter(Boolean),...(g.hens?['hens']:[])]).size,vp=Math.min(MAXVARIETY,Math.max(0,kinds-1)*VARIETY),base=lines.slice(0,nField).reduce((a,b)=>a+b.inc,0)+(g.hens?lines[nField].inc:0);
+    if(vp&&base>0)lines.push({l:`Variety bonus: ${kinds} kinds of crops and animals`,cost:base,m:+(1+vp/100).toFixed(2),pct:0,inc:Math.round(base*vp/100)})}
   /* lottery: each ticket has a LOTTO_PCT% chance at the jackpot */
   for(let t=0;t<g.lotto;t++){const won=Math.random()*100<LOTTO_PCT;lines.push({l:won?'Lottery ticket: JACKPOT!':'Lottery ticket: no luck',cost:LOTTO,m:won?JACKPOT/LOTTO:0,inc:won?JACKPOT:0})}
   const extra=m.cash?m.cash(g):0;
@@ -814,9 +823,9 @@ function render(){
     $('map').className='map';
     const lay=farmLayout(f.spot),taken=new Set(f.fields.map(plotOf));
     const at=pl=>`style="left:${(pl.x+.08)/GW*100}%;top:${(pl.y+.12)/GH*100}%;width:${(pl.w-.16)/GW*100}%;height:${(pl.h-.24)/GH*100}%"`;
-    const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.far?'<i>Far</i>':''}${pl.river?'<i class="riv" title="By the river: crops +10%, no well needed">💧</i>':''}</span>`;
+    const badges=(pl,ins,k)=>`<span class="badges">${k&&P[k].t==='wet'?`<i class="irr" title="Irrigated${pl.river?' from the river':': uses a well'}">🚿</i>`:''}${ins?'<i>Insured</i>':''}${pl.far?'<i>Far</i>':''}${pl.river?'<i class="riv" title="By the river: crops +10%, no well needed">💧</i>':''}</span>`;
     $('map').innerHTML=county(lay,(+f.barn||0)+(p.nb||0))+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(isAni(x.use)?` ×${x.n}`:''):'Fallow';
-      return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':x.buy?'<span class="tag rent">Buying</span>':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
+      return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':x.buy?'<span class="tag rent">Buying</span>':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins,x.use)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
       +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(byAc(RENT,acOf(pl)))}: ${plotTags(pl).join(', ')}"><span>${money(byAc(RENT,acOf(pl)))}<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'')+riverSvg(lay);
     $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk silos: ${+f.barn||0}${p.nb?` + ${p.nb} new`:''}<br><small>Each holds ${SILO} dairy cows (${money(BARN)})</small></span></div>`
       +`<div class="chip"><span style="font-size:22px">🌾</span><span>Grain bins: ${f.bins||0}${p.nbin?` + ${p.nbin} new`:""}<br><small>${toArr(f.stored).length?"Stored: "+toArr(f.stored).map(s=>`${P[s.k].n} ${money(s.v)}`).join(", ")+" (sells at harvest)":"Each holds one field of crops (${money(BIN)})"}</small></span></div>`
@@ -862,6 +871,7 @@ function render(){
       act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyNext">${readyLabel(f)}</button></div><p class="note">${n} of ${S.farms.length} farms ready.</p>`;
     }
     $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.reduce((a,i)=>{const r=a.find(z=>z.l===i.l);if(r){r.v+=i.v;r.n++}else a.push({...i,n:1});return a},[]).map(i=>`<tr><td>${i.l}${i.n>1?` (${i.n} fields)`:""}</td><td>${money(i.v)}</td></tr>`).join('')||'<tr><td>Nothing planted yet</td><td>$0</td></tr>'}<tr class="tot"><td>Total spent</td><td>${money(p.total)}</td></tr></table>`
+      +(()=>{const kinds=new Set([...f.fields.map(x=>x.use).filter(Boolean),...(f.hens?["hens"]:[])]).size,vp=Math.min(MAXVARIETY,Math.max(0,kinds-1)*VARIETY);return `<p class="note" style="margin-top:10px">Variety: ${kinds} kind${kinds===1?"":"s"} of crops and animals → <b>+${vp}%</b> at harvest${vp<MAXVARIETY?` (each new kind adds ${VARIETY}%, up to ${MAXVARIETY}%)`:""}</p>`})()
       +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
       +(ed&&f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')+act;
   }
