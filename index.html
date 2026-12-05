@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:12px max(1.5vw,12px) 28px;max-width:2000px;margin:0 auto}
 .map{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;background:#cdb98c;box-shadow:0 0 0 1px #0002}
-.map>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.map>svg.bg,.map>svg.rv{position:absolute;inset:0;width:100%;height:100%}.map>svg.rv{pointer-events:none;z-index:1}.field .cap,.field .tag,.badges,.free>span:first-child{z-index:2}.free>span:first-child{position:relative}
 .map.empty{aspect-ratio:auto;background:var(--road);padding:40px 20px;text-align:center;color:#fff;font-size:18px}
 .field,.free{position:absolute;border:0;padding:0;border-radius:4px;overflow:hidden;background:#7a5236;box-shadow:0 1px 3px #0005}
 .free{background:transparent;border:1.5px dashed #ffffff99;box-shadow:none;color:#18200f;display:grid;place-items:center;font-size:13px;font-weight:600;line-height:1.2}
@@ -232,7 +232,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>The bank lends you <b>$25,000</b>. After the last year you pay back the <b>$25,000</b>.</li>
         <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
         <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year: tap an empty field on your map.</li>
-        <li>Every town has its own farm map. <b>Big fields earn 10% more</b>, small ones 10% less. Crops <b>by the river earn 10% more</b>. Fields <b>far from the house earn 5% less</b>.</li>
+        <li>Every town has its own farm map. <b>Big fields earn 10% more</b>, small ones 10% less. Crops <b>by the river earn 10% more</b> and need no well. Fields <b>far from the house earn 5% less</b>.</li>
         <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
         <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>West</b> farms get +1 on cattle, <b>central</b> farms +1 on irrigated crops (sugar beets, corn, alfalfa), <b>east</b> farms +1 on dryland crops (wheat, oats, sorghum, soybeans).</li>
@@ -349,7 +349,7 @@ function farmLayout(spot){
 }
 const plotOf=(x,i)=>Number.isInteger(x.p)?x.p:i;
 const plotPct=(pl,k)=>SIZE_PCT[pl.size]+(pl.river&&P[k].t!=='herd'?RIVER_PCT:0)+(pl.far?FAR_PCT:0);
-const plotTags=pl=>[`${pl.acres} acres (${pl.size}${SIZE_PCT[pl.size]?` ${SIZE_PCT[pl.size]>0?'+':'−'}${Math.abs(SIZE_PCT[pl.size])}%`:''})`,pl.river?`by the river (crops +${RIVER_PCT}%)`:'',pl.far?`far from the house (−${-FAR_PCT}%)`:''].filter(Boolean);
+const plotTags=pl=>[`${pl.acres} acres (${pl.size}${SIZE_PCT[pl.size]?` ${SIZE_PCT[pl.size]>0?'+':'−'}${Math.abs(SIZE_PCT[pl.size])}%`:''})`,pl.river?`by the river (crops +${RIVER_PCT}%, no well needed)`:'',pl.far?`far from the house (−${-FAR_PCT}%)`:''].filter(Boolean);
 console.assert(SPOTS.every((_,s)=>{const L=farmLayout(s).plots;return L.reduce((a,p)=>a+p.w*p.h,16)===GW*GH&&L.length>=45&&L.every(p=>p.w>=2&&p.h>=2)})&&plotPct({size:'large',river:true,far:true},'corn')===15&&plotPct({size:'small',river:true,far:false},'beef')===-10,'farm layout check');
 const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
 const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
@@ -394,10 +394,10 @@ function toast(msg){const t=document.createElement('div');t.className='toast';t.
 
 /* ---------- game engine (shared by local and online play) ---------- */
 function plan(f){
-  const it=[];let irr=0,dairy=0,ins=0;
+  const it=[],lay=farmLayout(f.spot).plots;let irr=0,dairy=0,ins=0,fi=-1;
   for(const x of f.fields){
-    if(!x.use)continue;const p=P[x.use];
-    if(p.t==='wet')irr++;
+    fi++;if(!x.use)continue;const p=P[x.use];
+    if(p.t==='wet'&&!lay[plotOf(x,fi)]?.river)irr++;/* river fields water themselves: no well */
     if(x.use==='dairy')dairy+=x.n;
     if(p.t==='herd')it.push({l:`${p.n} ×${x.n}`,v:p.c*x.n,k:x.use});
     else{it.push({l:p.n,v:p.c,k:x.use});if(x.ins)ins++}
@@ -648,11 +648,6 @@ function county(L){
   let g=`<defs><pattern id="grass" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#a3b27c"/><circle cx="6" cy="8" r="4" fill="#98a872"/><circle cx="21" cy="19" r="5" fill="#adbb87"/><circle cx="24" cy="5" r="2.5" fill="#909f69"/><circle cx="9" cy="24" r="3" fill="#b2bf8d"/></pattern></defs><rect width="600" height="400" fill="#dccfa9"/>`;
   /* gravel section roads with grassy ditches between the fields */
   for(const p of L.plots)g+=`<rect x="${p.x*25+2}" y="${p.y*25+2}" width="${p.w*25-4}" height="${p.h*25-4}" fill="#86985d"/><rect x="${p.x*25+4}" y="${p.y*25+5}" width="${p.w*25-8}" height="${p.h*25-10}" fill="url(#grass)"/>`;
-  /* a braided prairie river: wide sandbars, two channels, cottonwoods on the banks */
-  const pts=L.riv.map(([x,y])=>[x*25,y*25]),d=o=>'M'+pts.map(([x,y])=>`${x.toFixed(1)} ${(y+o).toFixed(1)}`).join('L');
-  const sw=`fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-  g+=`<path d="${d(0)}" ${sw} stroke="#c9bd94" stroke-width="34"/><path d="${d(0)}" ${sw} stroke="#e6dcb9" stroke-width="28"/><path d="${d(-4)}" ${sw} stroke="#4f7fa3" stroke-width="10"/><path d="${d(6)}" ${sw} stroke="#5d8db0" stroke-width="5"/><path d="${d(-5)}" ${sw} stroke="#ffffff40" stroke-width="2"/>`;
-  pts.forEach(([x,y],n)=>{if(n%2)return;for(const s of[-1,1])if(r()<.8)g+=tree(x+r()*8-4,y+s*(18+r()*6),4+r()*3)});
   const[hx,hy]=[L.house[0]*25,L.house[1]*25];
   /* farmstead: shelterbelt on two sides, gravel yard, house, red barn, machine shed, grain bins */
   g+=`<rect x="${hx+4}" y="${hy+5}" width="92" height="90" fill="#8fa55f"/><rect x="${hx+22}" y="${hy+28}" width="66" height="58" rx="4" fill="#d2c39b"/><path d="M${hx+55} ${hy+86}v10" stroke="#d2c39b" stroke-width="8"/>`;
@@ -664,6 +659,14 @@ function county(L){
     +[[34,66,8],[47,72,7]].map(([a,b,s])=>`<circle cx="${hx+a+2}" cy="${hy+b+2}" r="${s}" fill="#0003"/><circle cx="${hx+a}" cy="${hy+b}" r="${s}" fill="#c3c8cc"/><circle cx="${hx+a}" cy="${hy+b}" r="${s*.55}" fill="none" stroke="#8e959a"/><circle cx="${hx+a}" cy="${hy+b}" r="1.5" fill="#8e959a"/>`).join('')
     +`<text x="${hx+56}" y="${hy+94}" text-anchor="middle" font-size="10" font-weight="700" fill="#2a1a10" stroke="#f3efe2" stroke-width="3" paint-order="stroke">HOME</text>`;
   return `<svg class="bg" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
+}
+/* a braided prairie river (wide sandbars, two channels, cottonwoods), drawn over the fields so crops stop at its banks */
+function riverSvg(L){
+  const r=rnd(L.riv[0][1]*977|0),pts=L.riv.map(([x,y])=>[x*25,y*25]),d=o=>'M'+pts.map(([x,y])=>`${x.toFixed(1)} ${(y+o).toFixed(1)}`).join('L');
+  const sw=`fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  let g=`<path d="${d(0)}" ${sw} stroke="#c9bd94" stroke-width="34"/><path d="${d(0)}" ${sw} stroke="#e6dcb9" stroke-width="28"/><path d="${d(-4)}" ${sw} stroke="#4f7fa3" stroke-width="10"/><path d="${d(6)}" ${sw} stroke="#5d8db0" stroke-width="5"/><path d="${d(-5)}" ${sw} stroke="#ffffff40" stroke-width="2"/>`;
+  pts.forEach(([x,y],n)=>{if(n%2)return;for(const s of[-1,1])if(r()<.8){const tx=x+r()*8-4,ty=y+s*(18+r()*6),ts=4+r()*3;g+=`<circle cx="${tx+2.5}" cy="${ty+3}" r="${ts}" fill="#0003"/><circle cx="${tx}" cy="${ty}" r="${ts}" fill="${r()<.5?'#3b6328':'#4a7431'}"/>`}});
+  return `<svg class="rv" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
 }
 const barnIco=`<svg viewBox="0 0 34 34"><path d="M4 15L17 5l13 10v15H4z" fill="#c2361f"/><path d="M4 15L17 5l13 10" fill="none" stroke="#7d1f10" stroke-width="2"/><rect x="12" y="19" width="10" height="11" fill="#fff"/><path d="M12 19l10 11M22 19l-10 11" stroke="#c2361f" stroke-width="1.5"/></svg>`;
 const wellIco=`<svg viewBox="0 0 34 34"><ellipse cx="17" cy="26" rx="11" ry="4" fill="#5a7fa8"/><rect x="6" y="16" width="22" height="10" fill="#8b8b8b"/><path d="M6 16h22" stroke="#666" stroke-width="2"/><path d="M9 16V6h16v10M7 6h20" stroke="#5e3d27" stroke-width="2.5" fill="none"/><path d="M17 6v8" stroke="#333"/></svg>`;
@@ -709,7 +712,7 @@ function render(){
     const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.river?'<i class="riv">River</i>':''}${pl.far?'<i>Far</i>':''}</span>`;
     $('map').innerHTML=county(lay)+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(P[x.use].t==='herd'?` ×${x.n}`:''):'Fallow';
       return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
-      +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(RENT)}: ${plotTags(pl).join(', ')}"><span>Rent<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'');
+      +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(RENT)}: ${plotTags(pl).join(', ')}"><span>Rent<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'')+riverSvg(lay);
     $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk silos: ${+f.barn||0}${p.nb?` + ${p.nb} new`:''}<br><small>Each holds ${SILO} dairy cows (${money(BARN)})</small></span></div>`
       +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
       +`<div class="chip">${henIco}<span>Hogs (no field)<br><small>${money(P.hens.c)} a hog</small></span>${ed?`<span class="step"><button id="henM" aria-label="Fewer hogs">−</button><output>${f.hens}</output><button id="henP" aria-label="More hogs">+</button></span>`:`<b>${f.hens}</b>`}</div>`;
@@ -717,7 +720,7 @@ function render(){
     $('sample').textContent=S.sample?'Sample farm. Open the menu to host a game, join one, or play on this device.':(!ed&&!pick&&on&&S.phase==='plan'?`You're viewing ${f.name}'s farm. Only they can change it.`:'');
     const xs=selF(f),x=xs[0],one=xs.length===1;
     const groups=o=>`<p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(o).join('')}</div>`
-      +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once)</p><div class="opts">${['potato','corn','hay'].map(o).join('')}</div>`
+      +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once; river fields need none)</p><div class="opts">${['potato','corn','hay'].map(o).join('')}</div>`
       +`<p class="grp">Pasture (up to ${HERD} head, no crops)</p><div class="opts">${['beef','dairy'].map(o).join('')}</div>`;
     const optB=(k,on)=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${on}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
     $('map').classList.toggle('painting',!!(ed&&U.brush&&!x));
