@@ -245,7 +245,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <ol>
         <li><b>Market news</b> is read before you plant, so you can plan for it.</li>
         <li>Plant fields, stock pastures, buy wells, a dairy tank or insurance.</li>
-        <li><b>Harvest:</b> a weather card is drawn. Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news.</li>
+        <li><b>Harvest:</b> a spring and a summer are drawn (144 possible years). Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news (154 possible headlines). Every field also gets its own luck, from −10% to +10%.</li>
         <li>Your cash carries into next year. Most cash after the loan is repaid wins.</li>
       </ol>
       <h3 style="margin-top:16px">Playing online</h3>
@@ -284,19 +284,36 @@ const P={
  potato:{n:'Sugar beets',c:2000,t:'wet'},corn:{n:'Corn',c:3000,t:'wet'},hay:{n:'Alfalfa',c:2000,t:'wet'},
  beef:{n:'Beef cattle',c:1000,t:'herd'},dairy:{n:'Dairy cattle',c:1000,t:'herd'},hens:{n:'Hogs',c:1000,t:'coop'}};
 const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5;
-const WX=[
- {t:'Gentle year',d:'Rain when you want it, sun when you need it.',m:[3,3,3,3,3,3,3,3,3,2]},
- {t:'Flash drought',d:'Six weeks without a cloud. Tough sorghum shrugs it off and wells keep irrigated fields alive.',m:[0,1,2,0,2,2,2,1,1,2]},
- {t:'Soggy spring',d:'Planters stuck in the mud until June. Alfalfa loves the wet.',m:[2,2,1,3,1,2,3,2,2,2]},
- {t:'July hailstorm',d:'Ice the size of golf balls shreds everything above ground. Sugar beets, safe underground, never notice.',m:[1,1,0,1,3,1,2,2,2,2]},
- {t:'Heat dome',d:'Two weeks over 105°F. Sorghum thrives; the animals suffer.',m:[1,1,3,1,1,1,1,0,1,0]},
- {t:'Bumper year',d:'Every bin is full and the line at the grain elevator runs a mile.',m:[5,4,4,5,4,5,4,3,3,3]},
- {t:'Early frost',d:'Snow on September 10th catches late crops still in the field.',m:[3,3,1,2,1,1,2,2,2,2]},
- {t:'River flood',d:'The creek leaves its banks. Fields wash out and animals are lost. Insurance helps.',m:[.5,.5,.5,.5,.5,.5,.5,-1,-1,0]},
- {t:'Grasshopper year',d:'Clouds of hoppers strip the alfalfa fields. The hogs root up a feast.',m:[1,1,1,1,3,2,0,2,2,4]},
- {t:'Wildfire smoke',d:'Hazy skies all summer cut the sunlight. Animals cough through August.',m:[2,2,2,2,2,2,2,1,2,1]},
- {t:'Long warm autumn',d:'Harvest weather lasts into November. Nothing is lost in the field.',m:[4,4,3,4,3,4,4,3,3,3]},
- {t:'Wet and wild',d:'Storms every week. Grass grows faster than the cows can eat it.',m:[3,4,2,3,2,3,5,3,3,2]}];
+/* weather: every year draws a spring and a summer; each adds to a normal ×3 year for
+   [wheat, oats, sorghum, soybeans, sugar beets, corn, alfalfa, beef, dairy, hogs]. 12 springs × 12 summers = 144 outcomes. */
+const SPRING=[
+ {t:'Easy planting',d:'Planters roll on time and the seed goes in perfect.',m:[0,0,0,0,0,0,0,0,0,0]},
+ {t:'Mud season',d:'Planters stuck in the mud until June. Alfalfa loves the wet.',m:[0,0,-1,-1,-1,-1,1,0,0,0]},
+ {t:'Dry spring',d:'Seed sits in dust waiting for rain. Wells save the irrigated fields.',m:[-1,-1,0,-1,0,0,-1,-1,-1,0]},
+ {t:'Late freeze',d:'A hard frost in May burns the winter wheat.',m:[-2,-1,0,0,0,0,-1,0,0,0]},
+ {t:'Early warm-up',d:'Everything gets planted two weeks early.',m:[1,1,1,1,0,1,1,0,0,0]},
+ {t:'Calving blizzard',d:'A March blizzard hits right in calving season.',m:[0,0,0,0,0,0,0,-2,-1,0]},
+ {t:'Spring flood',d:'The river spills into low fields and pens.',m:[-1,-1,-1,-1,-1,-1,0,-1,-1,-1]},
+ {t:'Blowing dirt',d:'Wind strips the topsoil off bare fields.',m:[-1,-1,0,-1,-1,0,0,0,0,0]},
+ {t:'Gentle rains',d:'Soft rain every week through May.',m:[1,1,0,1,0,0,1,1,1,0]},
+ {t:'Cold, wet May',d:'Cool-weather grains love it; corn and beans sulk.',m:[1,1,-1,-1,0,-1,1,0,0,0]},
+ {t:'Fast green-up',d:'Pastures turn green early and the herds fatten fast.',m:[0,0,0,0,0,0,1,1,1,0]},
+ {t:'Swine flu in the barns',d:'A sickness runs through the hog barns.',m:[0,0,0,0,0,0,0,0,0,-2]}];
+const SUMMER=[
+ {t:'A gentle summer',d:'Rain when you want it, sun when you need it.',m:[0,0,0,0,0,0,0,0,0,-1]},
+ {t:'Flash drought',d:'Six weeks without a cloud. Tough sorghum shrugs it off.',m:[-2,-2,0,-2,0,0,-1,-1,-1,0]},
+ {t:'Heat dome',d:'Two weeks over 105°F. Sorghum thrives; the animals suffer.',m:[-1,-1,1,-1,-1,-1,-1,-2,-1,-2]},
+ {t:'July hailstorm',d:'Golf-ball hail shreds everything above ground. Sugar beets never notice.',m:[-2,-2,-2,-2,0,-2,-1,0,0,0]},
+ {t:'Bumper harvest',d:'Every bin is full and the line at the elevator runs a mile.',m:[2,1,1,2,1,2,1,0,0,1]},
+ {t:'Early frost',d:'Snow on September 10th catches late crops in the field.',m:[0,0,-2,-1,-1,-2,-1,-1,-1,-1]},
+ {t:'Grasshopper plague',d:'Clouds of hoppers strip the alfalfa. The hogs root up a feast.',m:[-1,-1,-1,-1,0,0,-3,-1,-1,2]},
+ {t:'Wildfire smoke',d:'Hazy skies all summer cut the sunlight.',m:[-1,-1,-1,-1,-1,-1,-1,-1,0,-1]},
+ {t:'Long warm autumn',d:'Harvest weather lasts into November. Nothing is lost.',m:[1,1,0,1,0,1,1,0,0,0]},
+ {t:'Storms every week',d:'Grass grows faster than the cows can eat it.',m:[0,1,-1,0,-1,0,2,0,0,-1]},
+ {t:'Derecho',d:'A wall of wind flattens tall crops for a hundred miles.',m:[-1,-1,-2,0,0,-3,0,0,0,0]},
+ {t:'Perfect pollination',d:'Warm nights and timely rain right when the corn tassels.',m:[0,0,1,1,0,2,0,0,0,0]}];
+const WX=SPRING.flatMap(a=>SUMMER.map(b=>({t:`${a.t}, then ${b.t[0].toLowerCase()+b.t.slice(1)}`,d:`${a.d} ${b.d}`,m:a.m.map((v,i)=>Math.max(0,Math.min(6,3+v+b.m[i])))})));
+console.assert(WX.length===144&&WX[0].m.join()==='3,3,3,3,3,3,3,3,3,2'&&WX.every(w=>w.m.length===10),'weather deck check');
 /* Nebraska: farms pick a home town; crops are hauled to the nearest sale town at HAUL per mile per crop field */
 const HAUL=10,NOSPOT_MI=150;
 const SELL=[['Scottsbluff',41.87,-103.67],['Sidney',41.14,-102.98],['North Platte',41.12,-100.77],['McCook',40.20,-100.63],['Kearney',40.70,-99.08],['Grand Island',40.92,-98.34],['Columbus',41.43,-97.37],['Norfolk',42.03,-97.42],['Lincoln',40.81,-96.70]];
@@ -336,7 +353,8 @@ const plotTags=pl=>[`${pl.acres} acres (${pl.size}${SIZE_PCT[pl.size]?` ${SIZE_P
 console.assert(SPOTS.every((_,s)=>{const L=farmLayout(s).plots;return L.reduce((a,p)=>a+p.w*p.h,16)===GW*GH&&L.length>=45&&L.every(p=>p.w>=2&&p.h>=2)})&&plotPct({size:'large',river:true,far:true},'corn')===15&&plotPct({size:'small',river:true,far:false},'beef')===-10,'farm layout check');
 const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
 const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
-const MK=[
+/* market news: 18 single headlines, plus every pair of two different headlines (17×16/2 = 136) = 154 outcomes */
+const MK1=[
  {t:'Ethanol plant opens',d:'A new plant 20 miles away is buying every ear it can get.',fx:'Corn +1 multiplier',mult:{corn:1}},
  {t:'Sugar plant contract',d:'The sugar refinery signs every beet grower in the county.',fx:'+$600 per sugar beet field',cash:f=>cropFields(f,'potato')*600},
  {t:'Hog virus scare',d:'Pork buyers get nervous and prices sink.',fx:'Hogs −2 multiplier',mult:{hens:-2}},
@@ -346,9 +364,20 @@ const MK=[
  {t:'Grain glut',d:'Too much grain worldwide pushes prices down.',fx:'Wheat and oats −1 multiplier',mult:{wheat:-1,barley:-1}},
  {t:'Combine breakdown',d:'Big harvests wear machines out.',fx:'Farms with 4 or more crop fields pay $2,500',cash:f=>f.fields.filter(x=>x.use&&P[x.use].t!=='herd').length>=4?-2500:0},
  {t:'County fair season',d:'Show steers sell for top dollar.',fx:'+$300 per head of beef cattle',cash:f=>heads(f,'beef')*300},
- {t:'Quiet market',d:'Prices hold steady all year.',fx:'No change'},
  {t:'Drought relief check',d:'The state sends every farm a little help.',fx:'Every farm gets $1,500',cash:()=>1500},
- {t:'Oat milk boom',d:'Every coffee shop in America wants oat milk.',fx:'Oats +2 multiplier',mult:{barley:2}}];
+ {t:'Oat milk boom',d:'Every coffee shop in America wants oat milk.',fx:'Oats +2 multiplier',mult:{barley:2}},
+ {t:'Record beef prices',d:'Steak is the hottest thing on the menu.',fx:'Beef cattle +1 multiplier',mult:{beef:1}},
+ {t:'Trade war',d:'Tariffs close the biggest soybean market overnight.',fx:'Soybeans −2 multiplier',mult:{canola:-2}},
+ {t:'Bakery contract',d:'A big bakery wants Nebraska wheat for its bread.',fx:'Wheat +1 multiplier',mult:{wheat:1}},
+ {t:'Feed costs soar',d:'Hay and grain for the animals cost twice as much.',fx:'Pay $100 per head of cattle and per hog',cash:f=>-100*(heads(f,'beef')+heads(f,'dairy')+f.hens)},
+ {t:'Landlords raise the rent',d:'Rented ground gets pricier after a good year.',fx:'Pay $300 per rented field',cash:f=>-300*f.fields.filter(x=>!x.own).length},
+ {t:'Dairy co-op bonus',d:'The milk co-op shares its profits.',fx:'Dairy cattle +1 multiplier',mult:{dairy:1}},
+ {t:'Quiet market',d:'Prices hold steady all year.',fx:'No change'}];
+const MK=[...MK1,...MK1.slice(0,-1).flatMap((a,i)=>MK1.slice(i+1,-1).map(b=>{
+  const mult={...a.mult};for(const k in b.mult||{})mult[k]=(mult[k]||0)+b.mult[k];
+  return{t:`${a.t} and ${b.t[0].toLowerCase()+b.t.slice(1)}`,d:`${a.d} ${b.d}`,fx:`${a.fx}. ${b.fx}`,mult:a.mult||b.mult?mult:undefined,
+    cash:a.cash||b.cash?f=>(a.cash?a.cash(f):0)+(b.cash?b.cash(f):0):undefined}}))];
+console.assert(MK.length===154,'market deck check');
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -395,8 +424,9 @@ function harvestFarm(f,w,mi,year){
   const lay=farmLayout(g.spot).plots;
   g.fields.forEach((x,i)=>{if(!x.use)return;const q=P[x.use],b=bonus(x.use,g.spot);let v=mult(x.use)+b;
     if(q.t!=='herd'&&x.ins&&v<1)v=1;
-    const pl=lay[plotOf(x,i)],pct=pl?plotPct(pl,x.use):0;
-    const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${REGION(g.spot)} +${b})`:'')+(pl?`, ${pl.acres} ac${pl.river&&q.t!=='herd'?', river':''}${pl.far?', far':''}`:''),cost:q.c*u,m:v,pct,inc:Math.round(q.c*u*v*(1+pct/100))})});
+    /* each field also gets its own luck this year: −10% to +10% in steps of 5 */
+    const pl=lay[plotOf(x,i)],luck=[-10,-5,0,5,10][Math.floor(Math.random()*5)],pct=(pl?plotPct(pl,x.use):0)+luck;
+    const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${REGION(g.spot)} +${b})`:'')+(pl?`, ${pl.acres} ac${pl.river&&q.t!=='herd'?', river':''}${pl.far?', far':''}`:'')+(luck?`, luck ${luck>0?'+':'−'}${Math.abs(luck)}%`:''),cost:q.c*u,m:v,pct,inc:Math.round(q.c*u*v*(1+pct/100))})});
   if(g.hens){const v=mult('hens');lines.push({l:`Hogs ×${g.hens}`,cost:g.hens*P.hens.c,m:v,inc:g.hens*P.hens.c*v})}
   const extra=m.cash?m.cash(g):0;
   const income=lines.reduce((a,b)=>a+b.inc,0)+extra;
