@@ -245,7 +245,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <ol>
         <li><b>Market news</b> is read before you plant, so you can plan for it.</li>
         <li>Plant fields, stock pastures, buy wells, milk silos or insurance. Tap several fields on the map to plant them all at once; tap empty land to rent it.</li>
-        <li><b>Harvest:</b> a spring and a summer are drawn (144 possible years). Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news (154 possible headlines). Every field also gets its own luck, from −10% to +10%.</li>
+        <li><b>Harvest:</b> a spring and a summer are drawn (144 possible years, plus 6 rare natural disasters: tornadoes, floods, drought, blizzard, wildfire, locusts). Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news (154 possible headlines). Every field also gets its own luck, from −10% to +10%.</li>
         <li>Your cash carries into next year. Most cash after the loan is repaid wins.</li>
       </ol>
       <h3 style="margin-top:16px">Playing online</h3>
@@ -314,7 +314,16 @@ const SUMMER=[
  {t:'Derecho',d:'A wall of wind flattens tall crops for a hundred miles.',m:[-1,-1,-2,0,0,-3,0,0,0,0]},
  {t:'Perfect pollination',d:'Warm nights and timely rain right when the corn tassels.',m:[0,0,1,1,0,2,0,0,0,0]}];
 const WX=SPRING.flatMap(a=>SUMMER.map(b=>({t:`${a.t}, then ${b.t[0].toLowerCase()+b.t.slice(1)}`,d:`${a.d} ${b.d}`,m:a.m.map((v,i)=>Math.max(0,Math.min(6,3+v+b.m[i])))})));
-console.assert(WX.length===144&&WX[0].m.join()==='3,3,3,3,3,3,3,3,3,2'&&WX.every(w=>w.m.length===10),'weather deck check');
+/* rare natural disasters: 6 extra cards in the 150-card weather deck, so about a 1 in 3 chance one hits in a 10-year game */
+WX.push(...[
+ ['Tornado outbreak','A swarm of tornadoes tears across the county, flattening crops and fences.',[1,1,1,1,1,1,1,1,1,1]],
+ ['Hundred-year flood','The river jumps its banks for weeks. Low ground drowns.',[0,0,1,0,0,1,2,1,1,0]],
+ ['Dust Bowl drought','No rain from April to October. Dust storms black out the sun. Only well water saves anything.',[0,0,1,0,1,1,0,1,1,1]],
+ ['Blizzard of the century','A three-day blizzard buries the herds in ten-foot drifts.',[3,3,3,3,3,3,2,0,0,1]],
+ ['Prairie wildfire','A grass fire runs forty miles before the wind turns.',[1,1,1,1,2,1,0,1,1,2]],
+ ['Locust swarm','A cloud of locusts darkens the sky and eats every green thing.',[1,1,1,1,1,1,0,2,2,2]]
+].map(([t,d,m])=>({t:`⚠ Natural disaster: ${t}`,d,m})));
+console.assert(WX.length===150&&WX[0].m.join()==='3,3,3,3,3,3,3,3,3,2'&&WX.every(w=>w.m.length===10),'weather deck check');
 /* Nebraska: farms pick a home town; crops are hauled to the nearest sale town at HAUL per mile per crop field */
 const HAUL=10,NOSPOT_MI=150;
 const SELL=[['Scottsbluff',41.87,-103.67],['Sidney',41.14,-102.98],['North Platte',41.12,-100.77],['McCook',40.20,-100.63],['Kearney',40.70,-99.08],['Grand Island',40.92,-98.34],['Columbus',41.43,-97.37],['Norfolk',42.03,-97.42],['Lincoln',40.81,-96.70]];
@@ -777,7 +786,7 @@ function render(){
     $('map').className='map';
     const lay=farmLayout(f.spot),taken=new Set(f.fields.map(plotOf));
     const at=pl=>`style="left:${(pl.x+.08)/GW*100}%;top:${(pl.y+.12)/GH*100}%;width:${(pl.w-.16)/GW*100}%;height:${(pl.h-.24)/GH*100}%"`;
-    const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.river?'<i class="riv">≈ River</i>':''}${pl.far?'<i>Far</i>':''}</span>`;
+    const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.far?'<i>Far</i>':''}</span>`;
     $('map').innerHTML=county(lay,(+f.barn||0)+(p.nb||0))+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(isAni(x.use)?` ×${x.n}`:''):'Fallow';
       return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
       +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(byAc(RENT,acOf(pl)))}: ${plotTags(pl).join(', ')}"><span>${money(byAc(RENT,acOf(pl)))}<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'')+riverSvg(lay);
