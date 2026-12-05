@@ -867,11 +867,18 @@ function nebraska(f,ed){
   const sp=f.spot??(mv&&!taken.has(U.pend[f.id])?U.pend[f.id]:null),h=haulTo(sp);
   let g=`<rect x="-30" y="-26" width="660" height="330" rx="12" fill="#f6f1e4"/><polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
   for(const lon of[-100.5,-98]){const x=nePt(43,lon)[0];g+=`<path d="M${x} 0V275" stroke="#8a6d3b" stroke-width="1.5" stroke-dasharray="3 5"/>`}
-  [['WEST: cattle +1',-102.3],['CENTRAL: irrigated +1',-99.25],['EAST: dryland +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(40.12,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
+  [['WEST: cattle +1',-102.3],['CENTRAL: irrigated +1',-99.25],['EAST: dryland +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(39.72,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
   if(h){const a=nePt(SPOTS[sp][1],SPOTS[sp][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
-  for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/><text x="${x}" y="${y+22}" text-anchor="middle" font-size="16" fill="#5e3d27">${s[0]}</text>`}
+  /* labels: each name tries above, below, right, left of its marker and takes the first spot that hits no other name or marker */
+  const boxes=[...SELL.map(s=>nePt(s[1],s[2])),...SPOTS.map(s=>nePt(s[1],s[2]))].map(([x,y])=>[x-9,y-9,18,18]);
+  const hit=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
+  const label=(t,x,y,bold,fill)=>{const w=t.length*7.4,c=[[0,-13,'middle'],[0,25,'middle'],[12,5,'start'],[-12,5,'end'],[0,-28,'middle'],[0,40,'middle']];
+    const box=([dx,dy,a])=>[a==='middle'?x+dx-w/2:a==='start'?x+dx:x+dx-w,y+dy-12,w,15];
+    const pick=c.find(p=>!boxes.some(b=>hit(box(p),b)))||c[0];boxes.push(box(pick));
+    return `<text x="${x+pick[0]}" y="${y+pick[1]}" text-anchor="${pick[2]}" font-size="14" font-weight="${bold?700:500}" fill="${fill}" stroke="#f6f1e4" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`};
+  for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/>`+label(s[0],x,y,false,'#7a4a12')}
   SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=sp===i,tk=taken.has(i),pick=mv&&!tk;
-    g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="16" font-weight="${me?700:400}" fill="#2a1a10">${esc(s[0])}</text></g>`});
+    g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/>${label(s[0],x,y,me,'#2a1a10')}</g>`});
   const R=REGION(sp),msg=h?`<b>${PERK[R]}</b> · sells in ${h.town}, ${h.mi} mi · hauling ${money(h.mi*HAUL)} a crop field`
     :`Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
   const town=i=>{const d=haulTo(i),tk=taken.has(i);return `<button class="town" data-spot="${i}" aria-pressed="${sp===i}" ${tk?'disabled':''}><b>${esc(SPOTS[i][0])}${tk?' (taken)':''}</b><small>Bonus: ${PERK[REGION(i)]}</small><small>${d.mi} mi to ${d.town} · ${money(d.mi*HAUL)} a crop field</small></button>`};
