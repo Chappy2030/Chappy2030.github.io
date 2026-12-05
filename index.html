@@ -524,6 +524,9 @@ async function openGame(code){
       if(first){first=false;U.busy=false;U.modal=null;U.sel=[];
         const mine=S.farms.find(f=>f.id===me);rememberGame(code,S.host?'host':'player',mine?mine.name:'');
         if(!S.host&&!mine){U.modal='join';U.joinCode=code}}
+      /* one farm per town: if two players locked the same town at once, whoever joined first keeps it */
+      const mf=S.farms.find(f=>f.id===me),rival=mf&&mf.spot!=null&&S.farms.find(o=>o!==mf&&o.spot===mf.spot&&(o.joined<mf.joined||o.joined===mf.joined&&o.id<mf.id));
+      if(rival&&S.phase==='plan'){toast(`${rival.name} got ${SPOTS[mf.spot][0]} first. Pick another town.`);mf.spot=null;mf.ready=false;commit(mf)}
       render();
     },fbErr);
   }catch(e){fbErr(e)}
@@ -834,7 +837,7 @@ const canMove=f=>!!f&&f.spot==null&&S.phase==='plan'&&(!isOnline()||f.id===S.me)
 function pickSpot(f,i){if(canMove(f)&&SPOTS[i]){U.pend[f.id]=i;render()}}
 function setSpot(f,i){
   if(!canMove(f)||!SPOTS[i])return;
-  /* shortcut: two players locking the same town at the same moment both get it; use a transaction if that shows up */
+  /* a same-moment tie is settled in the game listener: the earlier joiner keeps the town */
   if(S.farms.some(o=>o!==f&&o.spot===i)){toast(`${SPOTS[i][0]} is taken. Pick another town.`);delete U.pend[f.id];render();return}
   f.spot=i;delete U.pend[f.id];if(isOnline())f.ready=false;commit(f);
 }
