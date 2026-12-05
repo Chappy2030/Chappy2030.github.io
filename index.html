@@ -658,12 +658,11 @@ function tile(x,i,W=100,H=100){
   }
   /* the 100×100 drawing repeats across a plot of any size; cows go on top, spread over the plot */
   g=`<defs><pattern id="pt${i}" width="100" height="100" patternUnits="userSpaceOnUse" patternTransform="rotate(${i%2*90})">${g}</pattern><linearGradient id="sh${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>`;
-  if(k&&P[k].t==='wet'){/* irrigated crops grow in center-pivot circles, dry grass in the corners */
-    const m=Math.min(W,H),n=Math.max(1,Math.round(Math.max(W,H)/m)),R=m/2-3;g+=`<rect width="${W}" height="${H}" fill="#b8ab7c"/>`;
-    for(let j=0;j<n;j++){const cx=W>H?(j+.5)*W/n:W/2,cy=W>H?H/2:(j+.5)*H/n,a=r()*6.28;
-      g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#pt${i})"/>`+[.33,.62,.9].map(f=>`<circle cx="${cx}" cy="${cy}" r="${R*f}" fill="none" stroke="#0003" stroke-width="1.3"/>`).join('')
-        +`<path d="M${cx} ${cy}l${(Math.cos(a)*R).toFixed(1)} ${(Math.sin(a)*R).toFixed(1)}" stroke="#e8e8e8" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="#ddd" stroke="#666"/>`}
-  }else g+=`<rect width="${W}" height="${H}" fill="url(#pt${i})"/>`;
+  g+=`<rect width="${W}" height="${H}" fill="url(#pt${i})"/>`;
+  if(k&&P[k].t==='wet'){/* irrigated crops: a linear-move sprinkler line across the whole field, darker wet strip behind it */
+    const v=W>H,p=(v?W:H)*(.2+r()*.6),L=v?H:W;
+    g+=v?`<rect x="${p}" y="0" width="14" height="${H}" fill="#0002"/><path d="M${p} 0V${H}" stroke="#d7dde0" stroke-width="2"/>`:`<rect x="0" y="${p}" width="${W}" height="14" fill="#0002"/><path d="M0 ${p}H${W}" stroke="#d7dde0" stroke-width="2"/>`;
+    for(let t=10;t<L;t+=22)g+=`<rect x="${(v?p:t)-2.5}" y="${(v?t:p)-2.5}" width="5" height="5" fill="#8e959a" stroke="#5f666b" stroke-width=".6"/>`}
   if(k==='hens'){g+=hogLot(W,H,r);for(let j=0;j<x.n;j++)g+=pig(14+r()*(W-28),22+r()*(H-30),.7,r()*360)}
   else if(k&&isAni(k)){const tx=W*.2+r()*W*.6,ty=H*.25+r()*H*.5;g+=`<circle cx="${tx}" cy="${ty}" r="6" fill="#9aa3a8" stroke="#5f666b"/><circle cx="${tx}" cy="${ty}" r="4.3" fill="#5c8fb0"/>`;for(let j=0;j<x.n;j++)g+=cow(14+r()*(W-28),12+r()*(H-24),k==='dairy'?'holstein':r()<.6?'angus':'hereford',.75,r()*360)}
   g+=`<rect width="${W}" height="${H}" fill="url(#sh${i})"/>`;
@@ -672,8 +671,12 @@ function tile(x,i,W=100,H=100){
 /* the county-map backdrop: gravel section roads, neighbours' grass, the river with its trees, and the farmstead */
 function county(L){
   const r=rnd(L.house[0]*31+L.house[1]*7+L.riv[0][1]*100|0);
-  const tree=(x,y,s)=>`<circle cx="${x+2.5}" cy="${y+3}" r="${s}" fill="#0003"/><circle cx="${x}" cy="${y}" r="${s}" fill="${r()<.5?'#3b6328':'#4a7431'}"/><circle cx="${x-s*.3}" cy="${y-s*.3}" r="${s*.45}" fill="#ffffff1f"/>`;
-  let g=`<defs><pattern id="grass" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#a3b27c"/><circle cx="6" cy="8" r="4" fill="#98a872"/><circle cx="21" cy="19" r="5" fill="#adbb87"/><circle cx="24" cy="5" r="2.5" fill="#909f69"/><circle cx="9" cy="24" r="3" fill="#b2bf8d"/></pattern></defs><rect width="600" height="400" fill="#dccfa9"/>`;
+  /* trees are clumps of three crowns with a shadow, so shelterbelts read as real canopy */
+  const tree=(x,y,s)=>{const c=r()<.5?'#3b6328':'#4a7431',o=[[0,0,1],[s*.55,s*.35,.75],[-s*.45,s*.4,.7]];return o.map(([a,b,m])=>`<circle cx="${x+a+2.5}" cy="${y+b+3}" r="${s*m}" fill="#0003"/>`).join('')+o.map(([a,b,m])=>`<circle cx="${x+a}" cy="${y+b}" r="${s*m}" fill="${c}"/>`).join('')+`<circle cx="${x-s*.3}" cy="${y-s*.3}" r="${s*.45}" fill="#ffffff1f"/>`};
+  /* neighbours' pasture: fine uneven grass; roads: speckled gravel */
+  let gr='',gv='';for(let n=0;n<26;n++)gr+=`<ellipse cx="${(r()*60).toFixed(1)}" cy="${(r()*60).toFixed(1)}" rx="${(1+r()*3).toFixed(1)}" ry="${(1+r()*2).toFixed(1)}" fill="${['#98a872','#adbb87','#909f69','#b2bf8d'][n%4]}"/>`;
+  for(let n=0;n<30;n++)gv+=`<circle cx="${(r()*20).toFixed(1)}" cy="${(r()*20).toFixed(1)}" r=".6" fill="${n%2?'#c4b68c':'#ebe1c4'}"/>`;
+  let g=`<defs><pattern id="grass" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#a3b27c"/>${gr}</pattern><pattern id="gravel" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#dccfa9"/>${gv}</pattern></defs><rect width="600" height="400" fill="url(#gravel)"/>`;
   /* gravel section roads with grassy ditches between the fields */
   for(const p of L.plots)g+=`<rect x="${p.x*25+2}" y="${p.y*25+2}" width="${p.w*25-4}" height="${p.h*25-4}" fill="#86985d"/><rect x="${p.x*25+4}" y="${p.y*25+5}" width="${p.w*25-8}" height="${p.h*25-10}" fill="url(#grass)"/>`;
   const[hx,hy]=[L.house[0]*25,L.house[1]*25];
@@ -692,7 +695,7 @@ function county(L){
 function riverSvg(L){
   const r=rnd(L.riv[0][1]*977|0),pts=L.riv.map(([x,y])=>[x*25,y*25]),d=o=>'M'+pts.map(([x,y])=>`${x.toFixed(1)} ${(y+o).toFixed(1)}`).join('L');
   const sw=`fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-  let g=`<path d="${d(0)}" ${sw} stroke="#c9bd94" stroke-width="34"/><path d="${d(0)}" ${sw} stroke="#e6dcb9" stroke-width="28"/><path d="${d(-4)}" ${sw} stroke="#4f7fa3" stroke-width="10"/><path d="${d(6)}" ${sw} stroke="#5d8db0" stroke-width="5"/><path d="${d(-5)}" ${sw} stroke="#ffffff40" stroke-width="2"/>`;
+  let g=`<path d="${d(0)}" ${sw} stroke="#8a7d55" stroke-width="36"/><path d="${d(0)}" ${sw} stroke="#c9bd94" stroke-width="34"/><path d="${d(0)}" ${sw} stroke="#e6dcb9" stroke-width="28"/><path d="${d(-4)}" ${sw} stroke="#4f7fa3" stroke-width="10"/><path d="${d(6)}" ${sw} stroke="#5d8db0" stroke-width="5"/><path d="${d(-5)}" ${sw} stroke="#ffffff40" stroke-width="2"/><path d="${d(-3)}" ${sw} stroke="#ffffff55" stroke-width="1" stroke-dasharray="3 9"/>`;
   pts.forEach(([x,y],n)=>{if(n%2)return;for(const s of[-1,1])if(r()<.8){const tx=x+r()*8-4,ty=y+s*(18+r()*6),ts=4+r()*3;g+=`<circle cx="${tx+2.5}" cy="${ty+3}" r="${ts}" fill="#0003"/><circle cx="${tx}" cy="${ty}" r="${ts}" fill="${r()<.5?'#3b6328':'#4a7431'}"/>`}});
   return `<svg class="rv" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
 }
