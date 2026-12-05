@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#2f5a2a">
+<link rel="manifest" href="manifest.webmanifest">
 <title>That Farm Game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -214,6 +216,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
     <button class="tbtn" id="addYearsBtn">+3 years</button>
     <button class="tbtn" id="endBtn">End game early</button>
+    <button class="tbtn" id="fsBtn" hidden>⛶ Full screen</button>
     <button class="tbtn" id="menuBtn">Menu</button>
   </div>
 </header>
@@ -928,6 +931,9 @@ function nebraska(f,ed){
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
 /* the host's big screen: leaderboard on the left, code + this year's cards + controls on the right */
+/* full screen button: only where the browser allows it (not iPhone Safari; there, Add to Home Screen opens full screen) */
+$('fsBtn').hidden=!document.fullscreenEnabled;
+document.addEventListener('fullscreenchange',()=>{$('fsBtn').textContent=document.fullscreenElement?'Exit full screen':'⛶ Full screen'});
 /* planting timer (live games): the host sets meta/deadline; every screen counts down; the host's screen harvests at zero */
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 setInterval(()=>{
@@ -1131,6 +1137,7 @@ document.addEventListener('click',e=>{
   }
   if(t.dataset.timer!=null&&isOnline()&&S.host){db.ref(gpath('meta','deadline')).set(+t.dataset.timer?Date.now()+t.dataset.timer*1000:0).catch(fbErr);return}
   switch(t.id){
+    case 'fsBtn':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>toast('Full screen is not allowed here. On iPhone: Share → Add to Home Screen.'));break;
     case 'copyBtn':{const l=joinLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Join link copied.'),()=>{const r=document.createRange();r.selectNodeContents($('jl'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Link selected. Press Ctrl+C to copy.')});break}
     case 'mathBtn':if(isOnline()){if(S.host)db.ref(gpath('meta','math')).set(!S.math).catch(fbErr)}else{S.math=!S.math;saveLocal();render()}break;
     case 'menuBtn':case 'menuBtn2':goMenu();break;
