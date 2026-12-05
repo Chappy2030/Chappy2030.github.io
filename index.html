@@ -747,7 +747,7 @@ function render(){
     if(U.brush){const c={wheat:'#e0a526',barley:'#d8c27a',sun:'#b34a1f',canola:'#5f9a35',potato:'#9c2047',corn:'#2c6a2b',hay:'#8a5bc4',beef:'#7a4122',dairy:'#f4f1ea'}[U.brush]||'#e0a526';
       $('map').style.setProperty('--brush',`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M2 2v17l4.6-4.4 3.2 7.2 3.2-1.4-3.2-7H17z' fill='#fff' stroke='#111' stroke-width='1.3' stroke-linejoin='round'/><circle cx='23' cy='23' r='7.5' fill='${c}' stroke='#fff' stroke-width='2.5'/><circle cx='23' cy='23' r='9' fill='none' stroke='#111' stroke-width='1'/></svg>`)}") 2 2, pointer`)}
     /* no fields selected: the crop buttons become a brush; then every field tapped on the map gets that crop */
-    if(ed&&!x)$('editor').innerHTML=(U.brush?`<p class="lbl">Planting mode</p><h2>Planting ${P[U.brush].n}</h2><p class="note">Tap fields on the map to plant ${P[U.brush].n.toLowerCase()}. Tap land you don't own to rent it and plant it too.</p><div class="row"><button class="ghost" id="brushOff">Stop planting</button></div>`
+    if(ed&&!x)$('editor').innerHTML=(U.brush?`<p class="lbl">Planting mode</p><h2>Planting ${P[U.brush].n}</h2><p class="note">Tap fields on the map to plant ${P[U.brush].n.toLowerCase()}. Tap land you don't own to rent it and plant it too.${isAni(U.brush)?` Tap a ${P[U.brush].n.toLowerCase()} field again to add one more.`:''}</p><div class="row"><button class="ghost" id="brushOff">Stop planting</button></div>`
       :`<h2>Pick a crop</h2><p class="note">Pick a crop, then tap fields on the map to plant it, even land you don't own yet (it gets rented; the price is on each field). Or tap fields first to select them, then pick a crop.</p>`)+groups(k=>optB(k,U.brush===k));
     else if(ed&&x){const crops=xs.filter(z=>z.use&&!isAni(z.use)),herds=xs.filter(z=>z.use&&isAni(z.use)),rented=xs.filter(z=>!z.own).length;
       const same=xs.every(z=>z.use===x.use),ns=new Set(herds.map(z=>z.n));
@@ -936,7 +936,10 @@ document.addEventListener('click',e=>{
   const f=viewFarm();
   if(t.dataset.tab){U.active=+t.dataset.tab;U.sel=[];render();return}
   /* tapping fields on the map toggles them in the selection; tapping empty land rents it and selects it */
-  if(t.dataset.f){if(!canEdit(f))return;const i=+t.dataset.f;if(U.brush&&!U.sel.length){const k=U.brush;tryChange(f,()=>plantK(f,f.fields[i],k));return}U.sel=U.sel.includes(i)?U.sel.filter(j=>j!==i):[...U.sel,i];render();return}
+  if(t.dataset.f){if(!canEdit(f))return;const i=+t.dataset.f;if(U.brush&&!U.sel.length){const k=U.brush,x=f.fields[i];
+    /* tapping an animal field that already has this animal adds one more head, up to what the field holds */
+    if(x.use===k&&isAni(k)){const cap=herdCap(f,x);if(x.n<cap)tryChange(f,()=>{x.n++});else toast(`That field is full: ${cap} ${k==='hens'?'hogs':'head'}.`);return}
+    tryChange(f,()=>plantK(f,x,k));return}U.sel=U.sel.includes(i)?U.sel.filter(j=>j!==i):[...U.sel,i];render();return}
   if(t.dataset.rent){const p=+t.dataset.rent,k=!U.sel.length&&U.brush;if(!f.fields.some((x,i)=>plotOf(x,i)===p)&&tryChange(f,()=>{const x={own:false,use:null,n:0,ins:false,p};if(k)plantK(f,x,k);f.fields.push(x)})&&!k){U.sel=[...U.sel,f.fields.length-1];render()}return}
   if(t.dataset.use){const k=t.dataset.use;if(!U.sel.length){U.brush=U.brush===k?null:k;render();return}tryChange(f,()=>{for(const x of selF(f))plantK(f,x,k)});return}
   if(t.dataset.check){const k=t.dataset.check,g=S.farms.find(z=>z.id===k),v=parseFloat(($('ans'+k).value||'').replace(/[^0-9.\-]/g,''));
