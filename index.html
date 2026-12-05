@@ -196,6 +196,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 0;font-size:14px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.awards{margin:4px 0 0;padding-left:0;list-style:none;display:grid;gap:4px}
 .empty-lb{background:#ffffff0f;border-radius:16px;padding:40px 20px;text-align:center;font-size:clamp(18px,1.8vw,26px)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}}
+/* phone held sideways: map on the left, buying panel on the right, like a computer */
+@media(max-width:950px) and (orientation:landscape) and (max-height:520px){.main{grid-template-columns:minmax(0,1fr) 290px;gap:10px;padding:6px 8px 16px}.side{position:sticky;top:6px;max-height:calc(100vh - 12px);overflow-y:auto}.stage{grid-template-columns:minmax(0,1fr) 300px}.tbtn{padding:3px 8px;font-size:12px}}
+@media(max-width:600px) and (orientation:portrait){.main::before{content:"📱 Turn your phone sideways for a bigger map";display:block;text-align:center;font-size:13px;opacity:.75}}
 .mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
 @media(max-width:600px){.map{width:760px;max-width:none}.free .badges{display:none}.tbtn{padding:4px 9px;font-size:13px}.badges i{font-size:9px;padding:0 3px}.free>span:first-child{font-size:10px;padding:1px 3px}.free small{display:none}.field .cap{font-size:12px;left:3px;right:3px;bottom:3px;padding:2px 4px}.field .cap span{display:none}.stats{margin-left:0}.rt{font-size:13px}.rt th,.rt td{padding:5px 4px}.code{font-size:32px}}
 </style>
