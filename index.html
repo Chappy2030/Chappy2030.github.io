@@ -225,7 +225,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year, as many as you can afford.</li>
         <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
-        <li>Pick a <b>town in Nebraska</b> for your farm, one farm per town. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year.</li>
+        <li>Pick a <b>town in Nebraska</b> for your farm, one farm per town. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>East</b> farms get +1 on every crop's multiplier, <b>west</b> farms get +1 on cattle; central farms get no bonus.</li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
         <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
       </ul>
@@ -292,7 +292,12 @@ const HAUL=10,NOSPOT_MI=150;
 const SELL=[['Scottsbluff',41.87,-103.67],['Sidney',41.14,-102.98],['North Platte',41.12,-100.77],['McCook',40.20,-100.63],['Kearney',40.70,-99.08],['Grand Island',40.92,-98.34],['Columbus',41.43,-97.37],['Norfolk',42.03,-97.42],['Lincoln',40.81,-96.70]];
 const SPOTS=[['Chadron',42.83,-103.00],['Alliance',42.10,-102.87],['Ogallala',41.13,-101.72],['Imperial',40.52,-101.64],['Valentine',42.87,-100.55],['Ainsworth',42.55,-99.86],['Broken Bow',41.40,-99.64],['Lexington',40.78,-99.74],['Holdrege',40.44,-99.37],['Burwell',41.78,-99.13],["O'Neill",42.46,-98.65],['York',40.87,-97.59],['Wayne',42.23,-97.02],['Beatrice',40.27,-96.75]];
 const miles=(a,b)=>Math.round(Math.hypot((a[1]-b[1])*69,(a[2]-b[2])*51.7));/* straight-line miles; 51.7 = 69·cos(41.5°) */
+/* regions by longitude: the east grows crops best, the west's ranges raise cattle best */
+const REGION=spot=>spot==null||!SPOTS[spot]?null:SPOTS[spot][2]<-100.5?'west':SPOTS[spot][2]>-98?'east':'central';
+const PERK={west:'Cattle +1 multiplier',east:'Crops +1 multiplier',central:'No bonus'};
+const bonus=(k,spot)=>{const r=REGION(spot),t=P[k].t;return (r==='east'&&(t==='dry'||t==='wet'))||(r==='west'&&t==='herd')?1:0};
 const haulTo=spot=>spot==null||!SPOTS[spot]?null:SELL.map(s=>({town:s[0],mi:miles(SPOTS[spot],s)})).sort((a,b)=>a.mi-b.mi)[0];
+console.assert(bonus('corn',11)===1&&bonus('wheat',12)===1&&bonus('beef',0)===1&&bonus('beef',11)===0&&bonus('hens',0)===0&&bonus('corn',7)===0,'region bonus check');
 console.assert(haulTo(4).town==='North Platte'&&haulTo(4).mi===121&&haulTo(null)===null,'haulTo distance check');
 const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
 const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
@@ -352,9 +357,9 @@ function harvestFarm(f,w,mi,year){
   if(p.total>f.cash&&p.total>0){note='This plan cost more than the farm had, so nothing was planted.';g={fields:[],hens:0,wells:f.wells,barn:f.barn,spot:f.spot};p=plan(g)}
   const mult=k=>{let v=WX[w].m[K.indexOf(k)]+((m.mult&&m.mult[k])||0);if(m.mult&&m.mult[k]&&P[k].t!=='herd')v=Math.max(0,v);return v};
   const lines=[];
-  for(const x of g.fields){if(!x.use)continue;const q=P[x.use];let v=mult(x.use);
+  for(const x of g.fields){if(!x.use)continue;const q=P[x.use],b=bonus(x.use,g.spot);let v=mult(x.use)+b;
     if(q.t!=='herd'&&x.ins&&v<1)v=1;
-    const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':''),cost:q.c*u,m:v,inc:q.c*u*v})}
+    const u=q.t==='herd'?x.n:1;lines.push({l:q.n+(q.t==='herd'?` ×${x.n}`:'')+(x.ins?' (insured)':'')+(b?` (${REGION(g.spot)} +${b})`:''),cost:q.c*u,m:v,inc:q.c*u*v})}
   if(g.hens){const v=mult('hens');lines.push({l:`Hogs ×${g.hens}`,cost:g.hens*P.hens.c,m:v,inc:g.hens*P.hens.c*v})}
   const extra=m.cash?m.cash(g):0;
   const income=lines.reduce((a,b)=>a+b.inc,0)+extra;
@@ -644,13 +649,15 @@ function setSpot(f,i){
 function nebraska(f,ed){
   const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot)),h=haulTo(f.spot);
   let g=`<polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
+  for(const lon of[-100.5,-98]){const x=nePt(43,lon)[0];g+=`<path d="M${x} 0V275" stroke="#8a6d3b" stroke-width="1.5" stroke-dasharray="3 5"/>`}
+  [['WEST: cattle +1',-102.3],['CENTRAL',-99.25],['EAST: crops +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(40.12,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
   if(h){const a=nePt(SPOTS[f.spot][1],SPOTS[f.spot][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
   for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/><text x="${x}" y="${y+22}" text-anchor="middle" font-size="16" fill="#5e3d27">${s[0]}</text>`}
   SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=f.spot===i,tk=taken.has(i),pick=mv&&!tk&&!me;
     g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="16" font-weight="${me?700:400}" fill="#2a1a10">${esc(s[0])}</text></g>`});
-  const msg=h?`Home: <b>${esc(SPOTS[f.spot][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year.`
+  const msg=h?`Home: <b>${esc(SPOTS[f.spot][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year. ${REGION(f.spot)[0].toUpperCase()+REGION(f.spot).slice(1)} Nebraska: <b>${PERK[REGION(f.spot)]}</b>.`
     :`Pick a town for your farm. Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
-  const sel=mv?`<label for="spotSel">Farm town</label><select id="spotSel"><option value="">Choose a town…</option>${SPOTS.map((s,i)=>{const d=haulTo(i);return `<option value="${i}" ${f.spot===i?'selected':''} ${taken.has(i)?'disabled':''}>${esc(s[0])}: ${d.mi} mi to ${d.town}${taken.has(i)?' (taken)':''}</option>`}).join('')}</select>`:'';
+  const sel=mv?`<label for="spotSel">Farm town</label><select id="spotSel"><option value="">Choose a town…</option>${SPOTS.map((s,i)=>{const d=haulTo(i);return `<option value="${i}" ${f.spot===i?'selected':''} ${taken.has(i)?'disabled':''}>${esc(s[0])}: ${d.mi} mi to ${d.town}, ${PERK[REGION(i)]}${taken.has(i)?' (taken)':''}</option>`}).join('')}</select>`:'';
   return `<p class="lbl">Your farm in Nebraska</p><svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg><p>${msg}${mv&&h?' You can move until your first harvest.':''}</p>${sel}`;
 }
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
