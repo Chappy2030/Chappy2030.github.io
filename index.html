@@ -29,11 +29,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .stat small{display:block;font-size:13px;opacity:.8}
 .stat b{font:700 24px "Zilla Slab",serif;white-space:nowrap}
 .stat b.money{color:var(--gold)}
-.dots{display:flex;gap:5px}
-.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #f3f6ec;display:block}
-.dots i.on{background:var(--gold);border-color:var(--gold)}
+.dots{display:flex;gap:3px;margin-top:6px}
+.dots i{width:12px;height:5px;border-radius:3px;background:#ffffff30;display:block}
+.dots i.on{background:var(--gold)}
 .dots i.now{background:#f3f6ec}
-.tbtn{background:transparent;border:1.5px solid #f3f6ec88;border-radius:8px;padding:8px 12px;min-height:44px;font-size:14px;color:#f3f6ec}
+.tbtn{background:transparent;border:1px solid #f3f6ec44;border-radius:8px;padding:8px 12px;min-height:44px;font-size:14px;color:#f3f6ec}
 .tbtn[aria-pressed=true]{background:var(--gold);color:#1a1a1a;border-color:var(--gold)}
 .pill{display:inline-block;background:#ffffff22;border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap}
 .pill.off{background:var(--red)}
@@ -197,7 +197,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div class="stat" id="gameStat"></div>
     <div class="stat"><small id="yearLbl">Year</small><div class="dots" id="dots"></div></div>
     <div class="stat" id="cashStat"><small>Cash</small><b class="money" id="cashTop"></b></div>
-    <div class="stat"><small id="loanLbl">Bank loan due after the last year</small><b>$25,000</b></div>
     <button class="tbtn" id="mathBtn" aria-pressed="false">Do the math</button>
     <button class="tbtn" id="addYearsBtn">+3 years</button>
     <button class="tbtn" id="endBtn">End game early</button>
@@ -574,10 +573,9 @@ function renderTop(){
   $('dots').innerHTML=Array.from({length:Y()},(_,i)=>`<i class="${i+1<S.year||S.phase==='final'?'on':i+1===S.year?'now':''}"></i>`).join('');
   $('cashTop').textContent=f?money(f.cash):'–';
   $('cashStat').hidden=bigScreen();
-  $('loanLbl').textContent=`Bank loan due after Year ${Y()}`;
   $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span>`:'';
   if(bigScreen())$('farmName').textContent='Host screen';
-  const mb=$('mathBtn');mb.hidden=isOnline()&&!S.host;mb.setAttribute('aria-pressed',S.math);
+  const mb=$('mathBtn');mb.hidden=S.sample||(isOnline()&&!S.host);mb.setAttribute('aria-pressed',S.math);
   const ctl=bigScreen()||(!isOnline()&&!S.sample);
   $('addYearsBtn').hidden=!ctl;
   $('endBtn').hidden=!ctl||S.phase==='final';
