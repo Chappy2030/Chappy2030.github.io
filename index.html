@@ -49,7 +49,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .free>span:first-child{color:#fff;text-shadow:0 1px 3px #000;font-size:12px;text-align:center}.free small{display:block;font-weight:400}
 .free:hover{background:#ffffff40}.map.painting .field,.map.painting .free{cursor:var(--brush,pointer)}
 .badges{position:absolute;top:4px;right:4px;display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
-.badges i{font-style:normal;background:#1a1f14b3;color:#fff;font-size:10px;font-weight:600;letter-spacing:.03em;border-radius:99px;padding:0 6px;line-height:15px;backdrop-filter:blur(2px)}.badges i.riv{background:#2f6a9ecc}
+.badges i{font-style:normal;background:#1a1f14b3;color:#fff;font-size:10px;font-weight:600;letter-spacing:.03em;border-radius:99px;padding:0 6px;line-height:15px;backdrop-filter:blur(2px)}.badges i.riv{background:#2f6a9ecc;padding:0 3px;font-size:10px}
 .field svg{display:block;width:100%;height:100%}
 .field.sel{outline:4px solid var(--gold);outline-offset:-4px}
 .field .cap{position:absolute;left:5px;right:5px;bottom:3px;color:#fff;font-size:12px;line-height:1.3;text-align:left;display:flex;justify-content:space-between;align-items:baseline;gap:6px;letter-spacing:.02em;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 4px #000c}.field .cap b{text-transform:uppercase;font-size:11px;letter-spacing:.06em}.field .cap span{opacity:.9;font-size:11px}
@@ -797,7 +797,7 @@ function render(){
     $('map').className='map';
     const lay=farmLayout(f.spot),taken=new Set(f.fields.map(plotOf));
     const at=pl=>`style="left:${(pl.x+.08)/GW*100}%;top:${(pl.y+.12)/GH*100}%;width:${(pl.w-.16)/GW*100}%;height:${(pl.h-.24)/GH*100}%"`;
-    const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.far?'<i>Far</i>':''}</span>`;
+    const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.far?'<i>Far</i>':''}${pl.river?'<i class="riv" title="By the river: crops +10%, no well needed">💧</i>':''}</span>`;
     $('map').innerHTML=county(lay,(+f.barn||0)+(p.nb||0))+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(isAni(x.use)?` ×${x.n}`:''):'Fallow';
       return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
       +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(byAc(RENT,acOf(pl)))}: ${plotTags(pl).join(', ')}"><span>${money(byAc(RENT,acOf(pl)))}<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'')+riverSvg(lay);
