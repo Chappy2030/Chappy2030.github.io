@@ -627,12 +627,16 @@ function hogLot(W,H,r){
   return g;
 }
 function pig(x,y,s=1,rot=0){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><ellipse cx="0" cy="3" rx="11" ry="3" fill="#0003"/><ellipse cx="0" cy="-3" rx="11" ry="7" fill="#f2a7b4" stroke="#8a4a55"/><ellipse cx="12" cy="-3" rx="4" ry="3.4" fill="#e88d9d" stroke="#8a4a55"/><path d="M5 -9l2 -4 3 3z" fill="#e0909e" stroke="#8a4a55"/><path d="M-11 -3c-3 -1 -3 2 -1 2" fill="none" stroke="#8a4a55"/></g>`}
-function cow(x,y,body,spots){
-  let g=`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="3" rx="13" ry="3" fill="#0003"/>`;
-  g+=`<path d="M-9 0v6M-5 0v6M5 0v6M9 0v6" stroke="#2a1a10" stroke-width="2"/>`;
-  g+=`<ellipse cx="0" cy="-4" rx="13" ry="7.5" fill="${body}" stroke="#2a1a10" stroke-width="1"/>`;
-  if(spots)g+=`<ellipse cx="-4" cy="-6" rx="4" ry="3" fill="#222"/><ellipse cx="6" cy="-2" rx="3" ry="2.5" fill="#222"/>`;
-  g+=`<circle cx="14" cy="-9" r="5.5" fill="${body}" stroke="#2a1a10" stroke-width="1"/><circle cx="16" cy="-10" r="1" fill="#111"/><path d="M-13 -5l-4 4" stroke="#2a1a10" stroke-width="1.5"/></g>`;
+/* a cow seen from above, nose toward +x. breed: 'angus' | 'hereford' | 'holstein' */
+function cow(x,y,breed,s=1,rot=0){
+  const c={angus:['#1d1a17','#3a332d','#1d1a17'],hereford:['#8a3b1d','#f3efe6','#f3efe6'],holstein:['#f4f1ea','#e9b8b0','#f4f1ea']}[breed],[body,muz,head]=c,ln='#1a120c';
+  let g=`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><ellipse cx="2" cy="3" rx="13" ry="6.5" fill="#0003"/>`;
+  g+=`<path d="M-11 0q-4 1 -7 5" fill="none" stroke="${ln}" stroke-width="1.2"/><circle cx="-18" cy="5" r="1.2" fill="${ln}"/>`;
+  g+=`<path d="M-11 -5Q-12.5 0 -11 5Q0 7.5 8 4.5Q10 0 8 -4.5Q0 -7.5 -11 -5Z" fill="${body}" stroke="${ln}" stroke-width=".8"/>`;
+  if(breed==='holstein')g+=`<path d="M-8 -5q3 2 6 -1q3 3 5 1l-1 -2q-5 -2 -10 2zM-9 2q3 -2 5 2q-2 3 -5 1zM1 1q4 -1 4 4l-4 1q-2 -2 0 -5z" fill="#1d1a17"/>`;
+  if(breed==='hereford')g+=`<path d="M4 0h6" stroke="${head}" stroke-width="2.2" stroke-linecap="round"/>`;
+  g+=`<ellipse cx="10" cy="-4.2" rx="1.3" ry="2.4" fill="${body}" stroke="${ln}" stroke-width=".6" transform="rotate(-25 10 -4.2)"/><ellipse cx="10" cy="4.2" rx="1.3" ry="2.4" fill="${body}" stroke="${ln}" stroke-width=".6" transform="rotate(25 10 4.2)"/>`;
+  g+=`<ellipse cx="12.5" cy="0" rx="4.5" ry="3.2" fill="${head}" stroke="${ln}" stroke-width=".8"/><ellipse cx="16" cy="0" rx="1.8" ry="2.3" fill="${muz}"/></g>`;
   return g;
 }
 function tile(x,i,W=100,H=100){
@@ -656,7 +660,7 @@ function tile(x,i,W=100,H=100){
         +`<path d="M${cx} ${cy}l${(Math.cos(a)*R).toFixed(1)} ${(Math.sin(a)*R).toFixed(1)}" stroke="#e8e8e8" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="#ddd" stroke="#666"/>`}
   }else g+=`<rect width="${W}" height="${H}" fill="url(#pt${i})"/>`;
   if(k==='hens'){g+=hogLot(W,H,r);for(let j=0;j<x.n;j++)g+=pig(14+r()*(W-28),22+r()*(H-30),.7,r()*360)}
-  else if(k&&isAni(k)){const n=x.n,cols=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*W/H)))),rows=Math.ceil(n/cols);for(let j=0;j<n;j++)g+=(k==='hens'?pig:cow)(((j%cols)+.5)/cols*W-2+r()*4,(Math.floor(j/cols)+.5)/rows*H+5+r()*3,k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
+  else if(k&&isAni(k)){const tx=W*.2+r()*W*.6,ty=H*.25+r()*H*.5;g+=`<circle cx="${tx}" cy="${ty}" r="6" fill="#9aa3a8" stroke="#5f666b"/><circle cx="${tx}" cy="${ty}" r="4.3" fill="#5c8fb0"/>`;for(let j=0;j<x.n;j++)g+=cow(14+r()*(W-28),12+r()*(H-24),k==='dairy'?'holstein':r()<.6?'angus':'hereford',.75,r()*360)}
   g+=`<rect width="${W}" height="${H}" fill="url(#sh${i})"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
 }
