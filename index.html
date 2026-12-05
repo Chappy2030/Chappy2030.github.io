@@ -55,6 +55,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .add{border:3px dashed #ffffffb0;background:transparent;border-radius:8px;aspect-ratio:1;color:#fff;font-weight:600;display:grid;place-content:center;text-align:center;padding:8px}
 .add small{display:block;font-weight:400}
 .yard{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.picking{grid-template-columns:minmax(0,1fr)!important}.picking .side{display:none}.ne h2{margin:0 0 4px}
+.towns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}.town{display:block;width:100%;text-align:left;padding:10px 12px;margin-top:6px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}.town small{display:block;opacity:.75}.town[aria-pressed=true]{border-color:#c2361f;box-shadow:0 0 0 2px #c2361f}.town:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.towns{grid-template-columns:minmax(0,1fr)}}
 .ne{margin-top:14px}.ne svg{width:100%;height:auto;display:block}.ne select{width:100%;margin-top:4px}
 .chip{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
 .chip svg{width:34px;height:34px;flex:none}
@@ -591,12 +594,12 @@ function render(){
   const showTabs=S.farms.length>1&&(!on||S.host);
   $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
   if(!f){
-    $('map').hidden=$('yard').hidden=false;$('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
+    $('map').hidden=$('yard').hidden=false;$('board').classList.remove('picking');$('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
     $('yard').innerHTML='';$('ne').innerHTML='';$('sample').textContent='';$('editor').innerHTML='';$('ledger').innerHTML='';
   }else{
     const p=plan(f),left=f.cash-p.total;
     if(U.sel>=f.fields.length)U.sel=0;
-    const pick=canMove(f);$('map').hidden=$('yard').hidden=pick;
+    const pick=canMove(f);$('map').hidden=$('yard').hidden=pick;$('board').classList.toggle('picking',pick);
     $('map').className='map';
     $('map').innerHTML=f.fields.map((x,i)=>{const nm=x.use?P[x.use].n+(P[x.use].t==='herd'?` ×${x.n}`:''):'Fallow';
       const val=x.use?(P[x.use].t==='herd'?P[x.use].c*x.n:P[x.use].c):0;
@@ -662,10 +665,11 @@ function nebraska(f,ed){
     g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="16" font-weight="${me?700:400}" fill="#2a1a10">${esc(s[0])}</text></g>`});
   const R=REGION(sp),msg=h?`${f.spot==null?'Picked':'Home'}: <b>${esc(SPOTS[sp][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year. ${R[0].toUpperCase()+R.slice(1)} Nebraska: <b>${PERK[R]}</b>.`
     :`Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
-  const sel=mv?`<label for="spotSel">Farm town</label><select id="spotSel"><option value="">Choose a town…</option>${SPOTS.map((s,i)=>{const d=haulTo(i);return `<option value="${i}" ${sp===i?'selected':''} ${taken.has(i)?'disabled':''}>${esc(s[0])}: ${d.mi} mi to ${d.town}, ${PERK[REGION(i)]}${taken.has(i)?' (taken)':''}</option>`}).join('')}</select>`:'';
-  const head=mv?`<h2>Where in Nebraska is ${esc(f.name)}?</h2><p>Choose your town before you start. Once you lock it in, it can't change.</p>`:'<p class="lbl">Your farm in Nebraska</p>';
-  const lock=mv?`<div class="row"><button class="big" id="lockSpot" ${h?'':'disabled'}>${h?`Lock in ${esc(SPOTS[sp][0])}`:'Pick a town first'}</button></div>`:'';
-  return `${head}<svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg><p>${msg}</p>${sel}${lock}`;
+  const town=i=>{const d=haulTo(i),tk=taken.has(i);return `<button class="town" data-spot="${i}" aria-pressed="${sp===i}" ${tk?'disabled':''}><b>${esc(SPOTS[i][0])}${tk?' (taken)':''}</b><small>${d.mi} mi to ${d.town} · ${money(d.mi*HAUL)} a crop field</small></button>`};
+  const towns=mv?`<div class="towns">${['west','central','east'].map(r=>`<div><p class="grp">${r[0].toUpperCase()+r.slice(1)}: ${PERK[r]}</p>${SPOTS.map((s,i)=>REGION(i)===r?town(i):'').join('')}</div>`).join('')}</div>`:'';
+  const head=mv?`<h2>Step 1: Where is ${esc(f.name)}?</h2><p>Tap a town below or on the map, then press <b>Lock in</b>. You can't move later.</p>`:'<p class="lbl">Your farm in Nebraska</p>';
+  const lock=mv?`<div class="row"><button class="big" id="lockSpot" ${h?'':'disabled'}>${h?`Lock in ${esc(SPOTS[sp][0])}`:'Tap a town first'}</button></div>`:'';
+  return `${head}<svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg>${towns}<p>${msg}</p>${lock}`;
 }
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
@@ -839,7 +843,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('click',e=>{const g=e.target.closest('[data-spot]');if(g)pickSpot(viewFarm(),+g.dataset.spot);if(e.target.id==='lockSpot'){const f=viewFarm();setSpot(f,U.pend[f.id])}});
-document.addEventListener('change',e=>{if(e.target.id==='spotSel'&&e.target.value!==''){pickSpot(viewFarm(),+e.target.value);return}if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
+document.addEventListener('change',e=>{if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinName')$('joinBtn')?.click()});
 
 /* ---------- start ---------- */
