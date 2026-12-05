@@ -154,7 +154,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;max-width:92vw}
 /* host big screen: a leaderboard for a projector or TV */
 .stage{background:#163a20;color:#f3f6ec;min-height:calc(100vh - 90px);padding:clamp(16px,3vw,40px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
-.stage[hidden]{display:none}
+[hidden]{display:none!important}
 .stage h2{font-size:clamp(30px,3.6vw,52px)}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin:18px 0 22px}
 .pod{background:#ffffff14;border-radius:16px 16px 6px 6px;padding:16px 12px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
@@ -225,7 +225,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year, as many as you can afford.</li>
         <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
-        <li>Pick a <b>town in Nebraska</b> for your farm, one farm per town. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>East</b> farms get +1 on every crop's multiplier, <b>west</b> farms get +1 on cattle; central farms get no bonus.</li>
+        <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. <b>East</b> farms get +1 on every crop's multiplier, <b>west</b> farms get +1 on cattle; central farms get no bonus.</li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
         <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
       </ul>
@@ -373,13 +373,13 @@ function harvestFarm(f,w,mi,year){
 /* ---------- state ---------- */
 /* S: the game on screen. Local games live in localStorage; online games are rebuilt from Firebase. */
 let S=null;
-const U={active:0,sel:0,modal:'landing',err:'',busy:false,setupN:2,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
+const U={pend:{},active:0,sel:0,modal:'landing',err:'',busy:false,setupN:2,names:[],rev:{},tries:{},hideRes:'',confirmHarvest:false};
 const isOnline=()=>S&&S.mode==='online';
 const Y=()=>(S&&S.years)||BASEYEARS;
 const bigScreen=()=>isOnline()&&S.host;
 const meFarm=()=>isOnline()?S.farms.find(f=>f.id===S.me):null;
 const viewFarm=()=>S.farms[U.active]||null;
-const canEdit=f=>!!f&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
+const canEdit=f=>!!f&&f.spot!=null&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
 
 function newLocal(names,math){
   const s={mode:'local',farms:names.map((n,i)=>({id:String(i),name:n,cash:LOAN,wells:0,barn:false,fields:emptyFields(),hens:0,hist:[],res:null,last:null,ready:false})),
@@ -591,11 +591,12 @@ function render(){
   const showTabs=S.farms.length>1&&(!on||S.host);
   $('tabs').innerHTML=showTabs?S.farms.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===U.active}" data-tab="${i}">${esc(x.name)}${on?(x.ready?' ✓':''):' · '+money(x.cash-plan(x).total)+' left'}</button>`).join(''):'';
   if(!f){
-    $('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
+    $('map').hidden=$('yard').hidden=false;$('map').className='map empty';$('map').innerHTML=on&&S.host?`No farms have joined yet.<br>Share the code <b>${esc(S.code)}</b> so players can join.`:'No farm here yet.';
     $('yard').innerHTML='';$('ne').innerHTML='';$('sample').textContent='';$('editor').innerHTML='';$('ledger').innerHTML='';
   }else{
     const p=plan(f),left=f.cash-p.total;
     if(U.sel>=f.fields.length)U.sel=0;
+    const pick=canMove(f);$('map').hidden=$('yard').hidden=pick;
     $('map').className='map';
     $('map').innerHTML=f.fields.map((x,i)=>{const nm=x.use?P[x.use].n+(P[x.use].t==='herd'?` ×${x.n}`:''):'Fallow';
       const val=x.use?(P[x.use].t==='herd'?P[x.use].c*x.n:P[x.use].c):0;
@@ -640,25 +641,31 @@ function render(){
 /* Nebraska map: home towns (circles) and sale towns (gold squares). A farm may move until its first harvest. */
 const NE_OUT=[[43,-104.05],[43,-98.5],[42.85,-97.0],[42.5,-96.6],[42.0,-96.1],[41.5,-95.9],[41.0,-95.85],[40.6,-95.6],[40.0,-95.31],[40.0,-102.05],[41.0,-102.05],[41.0,-104.05]];
 const nePt=(lat,lon)=>[Math.round((lon+104.05)/8.74*600),Math.round((43-lat)/3*275)];
-const canMove=f=>canEdit(f)&&!(f.hist&&f.hist.length);
+/* a farm picks its town once, before it plans anything; U.pend holds the not-yet-locked choice */
+const canMove=f=>!!f&&f.spot==null&&S.phase==='plan'&&(!isOnline()||f.id===S.me);
+function pickSpot(f,i){if(canMove(f)&&SPOTS[i]){U.pend[f.id]=i;render()}}
 function setSpot(f,i){
   if(!canMove(f)||!SPOTS[i])return;
-  if(S.farms.some(o=>o!==f&&o.spot===i)){toast(`${SPOTS[i][0]} is taken. Pick another town.`);return}
-  f.spot=i;if(isOnline())f.ready=false;commit(f);
+  /* shortcut: two players locking the same town at the same moment both get it; use a transaction if that shows up */
+  if(S.farms.some(o=>o!==f&&o.spot===i)){toast(`${SPOTS[i][0]} is taken. Pick another town.`);delete U.pend[f.id];render();return}
+  f.spot=i;delete U.pend[f.id];if(isOnline())f.ready=false;commit(f);
 }
 function nebraska(f,ed){
-  const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot)),h=haulTo(f.spot);
+  const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot));
+  const sp=f.spot??(mv&&!taken.has(U.pend[f.id])?U.pend[f.id]:null),h=haulTo(sp);
   let g=`<polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
   for(const lon of[-100.5,-98]){const x=nePt(43,lon)[0];g+=`<path d="M${x} 0V275" stroke="#8a6d3b" stroke-width="1.5" stroke-dasharray="3 5"/>`}
   [['WEST: cattle +1',-102.3],['CENTRAL',-99.25],['EAST: crops +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(40.12,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
-  if(h){const a=nePt(SPOTS[f.spot][1],SPOTS[f.spot][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
+  if(h){const a=nePt(SPOTS[sp][1],SPOTS[sp][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
   for(const s of SELL){const[x,y]=nePt(s[1],s[2]);g+=`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#e0a526" stroke="#5e3d27"/><text x="${x}" y="${y+22}" text-anchor="middle" font-size="16" fill="#5e3d27">${s[0]}</text>`}
-  SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=f.spot===i,tk=taken.has(i),pick=mv&&!tk&&!me;
+  SPOTS.forEach((s,i)=>{const[x,y]=nePt(s[1],s[2]),me=sp===i,tk=taken.has(i),pick=mv&&!tk;
     g+=`<g${pick?` data-spot="${i}" style="cursor:pointer"`:''}><title>${esc(s[0])}${tk?' (taken)':''}</title><circle cx="${x}" cy="${y}" r="${me?10:8}" fill="${me?'#c2361f':tk?'#9a9a9a':'#3f8a3c'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-14}" text-anchor="middle" font-size="16" font-weight="${me?700:400}" fill="#2a1a10">${esc(s[0])}</text></g>`});
-  const msg=h?`Home: <b>${esc(SPOTS[f.spot][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year. ${REGION(f.spot)[0].toUpperCase()+REGION(f.spot).slice(1)} Nebraska: <b>${PERK[REGION(f.spot)]}</b>.`
-    :`Pick a town for your farm. Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
-  const sel=mv?`<label for="spotSel">Farm town</label><select id="spotSel"><option value="">Choose a town…</option>${SPOTS.map((s,i)=>{const d=haulTo(i);return `<option value="${i}" ${f.spot===i?'selected':''} ${taken.has(i)?'disabled':''}>${esc(s[0])}: ${d.mi} mi to ${d.town}, ${PERK[REGION(i)]}${taken.has(i)?' (taken)':''}</option>`}).join('')}</select>`:'';
-  return `<p class="lbl">Your farm in Nebraska</p><svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg><p>${msg}${mv&&h?' You can move until your first harvest.':''}</p>${sel}`;
+  const R=REGION(sp),msg=h?`${f.spot==null?'Picked':'Home'}: <b>${esc(SPOTS[sp][0])}</b>. Nearest sale town: <b>${h.town}</b>, ${h.mi} miles, so hauling costs <b>${money(h.mi*HAUL)}</b> per crop field each year. ${R[0].toUpperCase()+R.slice(1)} Nebraska: <b>${PERK[R]}</b>.`
+    :`Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
+  const sel=mv?`<label for="spotSel">Farm town</label><select id="spotSel"><option value="">Choose a town…</option>${SPOTS.map((s,i)=>{const d=haulTo(i);return `<option value="${i}" ${sp===i?'selected':''} ${taken.has(i)?'disabled':''}>${esc(s[0])}: ${d.mi} mi to ${d.town}, ${PERK[REGION(i)]}${taken.has(i)?' (taken)':''}</option>`}).join('')}</select>`:'';
+  const head=mv?`<h2>Where in Nebraska is ${esc(f.name)}?</h2><p>Choose your town before you start. Once you lock it in, it can't change.</p>`:'<p class="lbl">Your farm in Nebraska</p>';
+  const lock=mv?`<div class="row"><button class="big" id="lockSpot" ${h?'':'disabled'}>${h?`Lock in ${esc(SPOTS[sp][0])}`:'Pick a town first'}</button></div>`:'';
+  return `${head}<svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg><p>${msg}</p>${sel}${lock}`;
 }
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
@@ -831,8 +838,8 @@ document.addEventListener('click',e=>{
     case 'startBtn':{readNames();stopOnline();S=newLocal(U.names.slice(0,U.setupN).map((x,i)=>(x||'').trim()||`Farm ${i+1}`),$('mathSet').checked);U.modal=null;U.active=0;U.sel=0;U.rev={};U.tries={};saveLocal();render();scrollTo({top:0});break}
   }
 });
-document.addEventListener('click',e=>{const g=e.target.closest('[data-spot]');if(g)setSpot(viewFarm(),+g.dataset.spot)});
-document.addEventListener('change',e=>{if(e.target.id==='spotSel'&&e.target.value!==''){setSpot(viewFarm(),+e.target.value);return}if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-spot]');if(g)pickSpot(viewFarm(),+g.dataset.spot);if(e.target.id==='lockSpot'){const f=viewFarm();setSpot(f,U.pend[f.id])}});
+document.addEventListener('change',e=>{if(e.target.id==='spotSel'&&e.target.value!==''){pickSpot(viewFarm(),+e.target.value);return}if(e.target.id==='insBox'){const f=viewFarm();tryChange(f,()=>{f.fields[U.sel].ins=e.target.checked})}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinName')$('joinBtn')?.click()});
 
 /* ---------- start ---------- */
