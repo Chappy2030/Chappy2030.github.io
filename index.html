@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .field,.free{position:absolute;border:0;padding:0;border-radius:4px;overflow:hidden;background:#7a5236;box-shadow:0 1px 3px #0005}
 .free{background:transparent;border:1.5px dashed #ffffff99;box-shadow:none;color:#18200f;display:grid;place-items:center;font-size:13px;font-weight:600;line-height:1.2}
 .free>span:first-child{color:#fff;text-shadow:0 1px 3px #000;font-size:12px;text-align:center}.free small{display:block;font-weight:400}
-.free:hover{background:#ffffff40}.map.painting .field,.map.painting .free{cursor:crosshair}
+.free:hover{background:#ffffff40}.map.painting .field,.map.painting .free{cursor:var(--brush,pointer)}
 .badges{position:absolute;top:4px;right:4px;display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
 .badges i{font-style:normal;background:#fff;color:var(--green);font-size:11px;font-weight:600;border-radius:4px;padding:0 5px}.badges i.riv{background:#3f78ad;color:#fff}
 .field svg{display:block;width:100%;height:100%}
@@ -721,6 +721,9 @@ function render(){
       +`<p class="grp">Pasture (up to ${HERD} head, no crops)</p><div class="opts">${['beef','dairy'].map(o).join('')}</div>`;
     const optB=(k,on)=>{const q=P[k];const sub=q.t==='herd'?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${on}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
     $('map').classList.toggle('painting',!!(ed&&U.brush&&!x));
+    /* while planting, the mouse pointer carries a dot in the crop's colour */
+    if(U.brush){const c={wheat:'#e0a526',barley:'#d8c27a',sun:'#b34a1f',canola:'#5f9a35',potato:'#9c2047',corn:'#2c6a2b',hay:'#8a5bc4',beef:'#7a4122',dairy:'#f4f1ea'}[U.brush]||'#e0a526';
+      $('map').style.setProperty('--brush',`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M2 2v17l4.6-4.4 3.2 7.2 3.2-1.4-3.2-7H17z' fill='#fff' stroke='#111' stroke-width='1.3' stroke-linejoin='round'/><circle cx='23' cy='23' r='7.5' fill='${c}' stroke='#fff' stroke-width='2.5'/><circle cx='23' cy='23' r='9' fill='none' stroke='#111' stroke-width='1'/></svg>`)}") 2 2, pointer`)}
     /* no fields selected: the crop buttons become a brush; then every field tapped on the map gets that crop */
     if(ed&&!x)$('editor').innerHTML=(U.brush?`<p class="lbl">Planting mode</p><h2>Planting ${P[U.brush].n}</h2><p class="note">Tap fields on the map to plant ${P[U.brush].n.toLowerCase()}. Tap land you don't own to rent it (${money(RENT)}) and plant it too.</p><div class="row"><button class="ghost" id="brushOff">Stop planting</button></div>`
       :`<h2>Pick a crop</h2><p class="note">Pick a crop, then tap fields on the map to plant it, even land you don't own yet (it gets rented for ${money(RENT)}). Or tap fields first to select them, then pick a crop.</p>`)+groups(k=>optB(k,U.brush===k));
