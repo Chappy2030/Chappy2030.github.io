@@ -221,7 +221,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>The bank lends you <b>$25,000</b>. After the last year you pay back the <b>$25,000</b>.</li>
         <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
         <li>You own <b>4 fields</b>. Rent more for <b>$1,000 a field</b> each year, as many as you can afford.</li>
-        <li>One crop per field. Or make it a pasture: up to <b>4 cattle</b>, no crops.</li>
+        <li>One crop per field. Or make it a pasture: up to <b>5 cattle</b>, no crops.</li>
         <li>Hogs don't need a field.</li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
         <li>Everything is sold or eaten at year's end. Fields start empty every spring.</li>
@@ -270,7 +270,7 @@ const P={
  wheat:{n:'Wheat',c:1000,t:'dry'},barley:{n:'Oats',c:1000,t:'dry'},sun:{n:'Sorghum',c:1000,t:'dry'},canola:{n:'Soybeans',c:1000,t:'dry'},
  potato:{n:'Sugar beets',c:2000,t:'wet'},corn:{n:'Corn',c:3000,t:'wet'},hay:{n:'Alfalfa',c:2000,t:'wet'},
  beef:{n:'Beef cattle',c:1000,t:'herd'},dairy:{n:'Dairy cattle',c:1000,t:'herd'},hens:{n:'Hogs',c:1000,t:'coop'}};
-const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXF=10,MAXH=8,HERD=4;
+const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXF=10,MAXH=10,HERD=5;
 const WX=[
  {t:'Gentle year',d:'Rain when you want it, sun when you need it.',m:[3,3,3,3,3,3,3,3,3,2]},
  {t:'Flash drought',d:'Six weeks without a cloud. Tough sorghum shrugs it off and wells keep irrigated fields alive.',m:[0,1,2,0,2,2,2,1,1,2]},
