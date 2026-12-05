@@ -192,6 +192,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .panel .news p{margin:2px 0;opacity:.9}
 .panel .wx{margin:0}
 .stage .warn{color:#ffb4a6}
+.tmr{font-variant-numeric:tabular-nums;font-weight:700;margin-left:8px}.tmr.low{color:#ff8a7a}.timerrow{align-items:center;gap:6px;flex-wrap:wrap}.timerrow .ghost{padding:4px 10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 0;font-size:14px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.awards{margin:4px 0 0;padding-left:0;list-style:none;display:grid;gap:4px}
 .empty-lb{background:#ffffff0f;border-radius:16px;padding:40px 20px;text-align:center;font-size:clamp(18px,1.8vw,26px)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.badges i{font-size:9px;padding:0 3px}.free>span:first-child{font-size:10px;padding:1px 3px}.free small{display:none}.field .cap{font-size:12px;left:3px;right:3px;bottom:3px;padding:2px 4px}.field .cap span{display:none}.stats{margin-left:0}.rt{font-size:13px}.rt th,.rt td{padding:5px 4px}.code{font-size:32px}}
@@ -546,7 +548,7 @@ function fromSnap(code,me,v){
       hist:toArr(s.hist),res:s.res?{...s.res,lines:toArr(s.res.lines),other:toArr(s.res.other),extra:s.res.extra||0,note:s.res.note||''}:null,
       last:s.last?{fields:normFields(s.last.fields),hens:s.last.hens||0}:null,joined:s.joined||0}})
     .sort((a,b)=>a.joined-b.joined||a.name.localeCompare(b.name));
-  return{mode:'online',code,me,host:m.host===me,year:m.year,years:m.years||BASEYEARS,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,farms};
+  return{mode:'online',code,me,host:m.host===me,year:m.year,years:m.years||BASEYEARS,phase:m.phase,market:m.market,weather:m.weather??-1,wDeck:toArr(m.wDeck),mDeck:toArr(m.mDeck),math:!!m.math,deadline:m.deadline||0,farms};
 }
 async function openGame(code){
   U.busy=true;U.err='';renderModal();
@@ -625,7 +627,7 @@ function harvest(){
     for(const f of S.farms)Object.assign(f,harvestFarm(f,w,S.market,S.year));
     S.weather=w;S.wDeck=wDeck;S.phase='results';U.rev={};U.tries={};saveLocal();render();return;
   }
-  const up={'meta/weather':w,'meta/wDeck':wDeck,'meta/phase':'results'};
+  const up={'meta/weather':w,'meta/wDeck':wDeck,'meta/phase':'results','meta/deadline':0};
   for(const f of S.farms){const r=harvestFarm(f,w,S.market,S.year);
     up[`farms/${f.id}/state`]={cash:r.cash,debt:r.debt,land:r.land,stored:r.stored,bins:r.bins,wells:r.wells,barn:r.barn,hist:r.hist,res:{...r.res,forced:!f.ready},last:r.last,joined:f.joined||0};up[`farms/${f.id}/plan/ready`]=false}
   U.confirmHarvest=false;
@@ -793,7 +795,7 @@ function renderTop(){
   $('dots').innerHTML=Array.from({length:Y()},(_,i)=>`<i class="${i+1<S.year||S.phase==='final'?'on':i+1===S.year?'now':''}"></i>`).join('');
   $('cashTop').textContent=f?money(f.cash):'–';
   $('cashStat').hidden=bigScreen();
-  $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span>`:'';
+  $('gameStat').innerHTML=isOnline()?`<small>Game code</small><b>${esc(S.code)}</b> <span class="pill${connected?'':' off'}">${connected?(S.host?'Host':'Online'):'Reconnecting…'}</span><span class="tmr"></span>`:'';
   if(bigScreen())$('farmName').textContent='Host screen';
   const vb=$('viewBtn');vb.hidden=!(isOnline()&&S.host&&meFarm());vb.textContent=bigScreen()?'My farm':'Leaderboard';
   const mb=$('mathBtn');mb.hidden=S.sample||(isOnline()&&!S.host);mb.setAttribute('aria-pressed',S.math);
@@ -922,6 +924,42 @@ function nebraska(f,ed){
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
 /* the host's big screen: leaderboard on the left, code + this year's cards + controls on the right */
+/* planting timer (live games): the host sets meta/deadline; every screen counts down; the host's screen harvests at zero */
+const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+setInterval(()=>{
+  if(!isOnline()||S.phase!=='plan'||!S.deadline){document.querySelectorAll('.tmr').forEach(e=>e.textContent='');return}
+  const left=S.deadline-Date.now();
+  document.querySelectorAll('.tmr').forEach(e=>{e.textContent=`⏱ ${clock(left)}`;e.classList.toggle('low',left<30000)});
+  if(S.host&&left<=0&&U.fired!==S.deadline){U.fired=S.deadline;harvest()}
+},500);
+/* leaderboard rows slide to their new places (FLIP) */
+function flip(root,fn){
+  const before=new Map([...root.querySelectorAll('[data-fid]')].map(e=>[e.dataset.fid,e.getBoundingClientRect()]));fn();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  root.querySelectorAll('[data-fid]').forEach(e=>{const b=before.get(e.dataset.fid);if(!b)return;const a=e.getBoundingClientRect(),dx=b.left-a.left,dy=b.top-a.top;
+    if(dx||dy)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'})});
+}
+/* end of game: cash over the years for every farm, and a few awards */
+function finalExtras(farms){
+  const cols=['#e0a526','#5fb0e8','#e86a5f','#8fd16a','#c08ae8','#f2f2f2','#e89ad0','#6ae0c8'],W=600,H=220,pad=34;
+  const ser=farms.map(f=>[{year:0,cash:LOAN},...toArr(f.hist).slice().sort((a,b)=>a.year-b.year)]);
+  const maxY=Math.max(1,...ser.flat().map(p=>p.year)),vals=ser.flat().map(p=>p.cash),hi=Math.max(...vals,1),lo=Math.min(...vals,0);
+  const X=y=>pad+y/maxY*(W-pad-10),Yp=c=>10+(hi-c)/(hi-lo||1)*(H-pad-10);
+  let svg=`<line x1="${pad}" x2="${W-10}" y1="${Yp(0)}" y2="${Yp(0)}" stroke="#ffffff40" stroke-dasharray="4 4"/>`;
+  for(let y=0;y<=maxY;y++)svg+=`<text x="${X(y)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#ffffffaa">${y?'Y'+y:'Start'}</text>`;
+  ser.forEach((s,i)=>{svg+=`<polyline points="${s.map(p=>`${X(p.year).toFixed(1)},${Yp(p.cash).toFixed(1)}`).join(' ')}" fill="none" stroke="${cols[i%cols.length]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`});
+  const chart=`<h3 style="margin-top:18px">Cash over the years</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0003;border-radius:12px" role="img" aria-label="Line chart of each farm's cash by year">${svg}</svg>
+    <p class="legend">${farms.map((f,i)=>`<span><i style="background:${cols[i%cols.length]}"></i>${esc(f.name)}</span>`).join('')}</p>`;
+  const best=(score,fmt)=>{let b=null;for(const f of farms){const v=score(f);if(v>0&&(!b||v>b.v))b={f,v}}return b?fmt(b):''};
+  const lastF=f=>toArr(f.last&&f.last.fields);
+  const awards=[
+    best(f=>{const h=toArr(f.hist).slice().sort((a,b)=>a.year-b.year);let p=LOAN,m=0;for(const x of h){m=Math.max(m,x.cash-p);p=x.cash}return m},b=>`🏆 <b>Best single year</b>: ${esc(b.f.name)}, +${money(b.v)}`),
+    best(f=>toArr(f.land).length,b=>`🌾 <b>Biggest landowner</b>: ${esc(b.f.name)}, ${b.v} field${b.v>1?'s':''} bought`),
+    best(f=>lastF(f).filter(x=>x.use&&isAni(x.use)).reduce((a,x)=>a+x.n,0)+((f.last&&f.last.hens)||0),b=>`🐄 <b>Biggest herd</b>: ${esc(b.f.name)}, ${b.v} animals`),
+    best(f=>new Set(lastF(f).map(x=>x.use).filter(Boolean)).size,b=>`🌈 <b>Most variety</b>: ${esc(b.f.name)}, ${b.v} kinds`)
+  ].filter(Boolean);
+  return chart+(awards.length?`<h3 style="margin-top:14px">Awards</h3><ul class="awards">${awards.map(a=>`<li>${a}</li>`).join('')}</ul>`:'');
+}
 function renderStage(){
   const fin=S.phase==='final',val=f=>fin?f.cash-PAYBACK:f.cash-(f.debt||0);/* loans count against you on the board */
   const fs=[...S.farms].sort((a,b)=>val(b)-val(a));
@@ -929,17 +967,18 @@ function renderStage(){
   const chg=f=>{if(S.phase!=='results'||!f.res)return '';const d=f.res.after-f.res.before;return `<span class="chg">${d>=0?'▲ +':'▼ '}${money(d)} this year</span>`};
   const status=f=>S.phase==='plan'?(f.ready?'<span class="st-ok">Done ✓</span>':'<span class="st-wait">Planning…</span>'):S.phase==='results'?chg(f)+(f.ready?' <span class="st-ok">Ready ✓</span>':' <span class="st-wait">Not ready</span>'):'';
   const wait=k=>`Waiting for ${k} farm${k>1?'s':''}…`;
-  const pod=(f,place)=>f?`<div class="pod p${place}"><div class="medal">${place}</div><div class="nm">${esc(f.name)}</div><div class="cash">${money(val(f))}</div>${status(f)}</div>`:`<div class="pod p${place}" style="opacity:.35"><div class="medal">${place}</div><div class="nm">–</div></div>`;
+  const pod=(f,place)=>f?`<div class="pod p${place}" data-fid="${esc(f.id)}"><div class="medal">${place}</div><div class="nm">${esc(f.name)}</div><div class="cash">${money(val(f))}</div>${status(f)}</div>`:`<div class="pod p${place}" style="opacity:.35"><div class="medal">${place}</div><div class="nm">–</div></div>`;
   const title=fin?(n&&val(fs[0])>=0?`${esc(fs[0].name)} wins!`:'Game over'):S.phase==='results'?`Standings after Year ${S.year}`:`Year ${S.year} of ${Y()}: leaderboard`;
   const left=`<div><h2>${title}</h2>${fin?`<p>Every farm sold its land, paid off its loans and paid the bank ${money(PAYBACK)}. This is what's left.</p>`:''}
     ${n?`<div class="podium">${pod(fs[1],2)}${pod(fs[0],1)}${pod(fs[2],3)}</div>
-      ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li style="--p:${Math.max(0,Math.min(100,val(f)/Math.max(1,...fs.map(val))*100)).toFixed(1)}%"><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}`
+      ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li data-fid="${esc(f.id)}" style="--p:${Math.max(0,Math.min(100,val(f)/Math.max(1,...fs.map(val))*100)).toFixed(1)}%"><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}
+      ${fin&&n?finalExtras(fs):''}`
       :`<div class="empty-lb" style="margin-top:18px">Waiting for farms to join…<br>Players go to <b>${esc(location.host+location.pathname)}</b> and enter <b>${esc(S.code)}</b></div>`}</div>`;
   const m=MK[S.market];
   const news=S.phase==='plan'?`<div class="news"><p class="lbl">Wild card for Year ${S.year}</p><h3>?</h3><p>Revealed at harvest.</p></div>`:wildCard(m);
   let mid='',btn='';
   if(S.phase==='plan'){
-    mid=news+`<p>${ready} of ${n} farm${n===1?'':'s'} done planning.</p>`;
+    mid=news+`<p>${ready} of ${n} farm${n===1?'':'s'} done planning.</p><div class="row timerrow">Planting timer: ${[1,2,3,5].map(t=>`<button class="ghost" data-timer="${t*60}">${t} min</button>`).join('')}${S.deadline?'<button class="lnk" data-timer="0">Stop</button>':''}<b class="tmr"></b></div>`;
     btn=`<button class="big" id="harvestBtn" ${n&&ready===n?'':'disabled'}>${n&&ready<n?wait(n-ready):`Harvest Year ${S.year}`}</button>`
       +(n&&ready<n?`<button class="ghost override" id="forceHarvest">Skip the wait: harvest now</button><p class="note">Farms that aren't done get locked in with what they have planned so far.</p>`:'');
   }else if(S.phase==='results'){
@@ -952,8 +991,8 @@ function renderStage(){
     mid=`<p>The game ended after Year ${S.year}. Press <b>+3 years</b> at the top to keep playing.</p>`;
     btn=`<button class="big" id="menuBtn2">Back to the menu</button>`;
   }
-  $('stage').innerHTML=left+`<div class="panel"><p class="lbl">Join at ${esc(location.host+location.pathname)} with code</p><div class="code">${esc(S.code)}</div>
-    <div class="joinlink"><code id="jl">${esc(joinLink())}</code><button class="ghost" id="copyBtn">Copy link</button></div>${mid}${btn}</div>`;
+  flip($('stage'),()=>$('stage').innerHTML=left+`<div class="panel"><p class="lbl">Join at ${esc(location.host+location.pathname)} with code</p><div class="code">${esc(S.code)}</div>
+    <div class="joinlink"><code id="jl">${esc(joinLink())}</code><button class="ghost" id="copyBtn">Copy link</button></div>${mid}${btn}</div>`);
 }
 function resultsTable(f,show,m){
   const r=f.res;if(!r)return `<p class="note">${esc(f.name)} joined after this harvest.</p>`;
@@ -1029,7 +1068,7 @@ function renderModal(){
     const fs=[...S.farms].map(f=>({...f,final:f.cash-PAYBACK})).sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final))),P=Math.max(0,...fs.flatMap(f=>(f.hist||[]).map(x=>x.year)));
     h=wrap(`<h2 id="mh">${fs.length&&fs[0].final>=0?esc(fs[0].name)+' wins':'A hard run for every farm'}</h2>
       <p>Each farm sold its land, paid off its loans and paid the bank ${money(PAYBACK)}. Here is what's left.</p>
-      <div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
+      ${finalExtras(S.farms)}<div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
       <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:P},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:P},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
       <h3 style="margin-top:20px">Think it over</h3>
       <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>The wild card came at harvest. How did it change your result?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
@@ -1085,6 +1124,9 @@ document.addEventListener('click',e=>{
     case 'nextBtn':case 'nextTop':if(isOnline()&&S.farms.some(x=>!x.ready))break;nextYear();break;
     case 'hideRes':U.hideRes=`${S.code||'L'}-${S.year}`;renderModal();break;
     case 'hideFinal':U.hideRes=`${S.code||'L'}-final`;renderModal();break;
+  }
+  if(t.dataset.timer!=null&&isOnline()&&S.host){db.ref(gpath('meta','deadline')).set(+t.dataset.timer?Date.now()+t.dataset.timer*1000:0).catch(fbErr);return}
+  switch(t.id){
     case 'copyBtn':{const l=joinLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Join link copied.'),()=>{const r=document.createRange();r.selectNodeContents($('jl'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Link selected. Press Ctrl+C to copy.')});break}
     case 'mathBtn':if(isOnline()){if(S.host)db.ref(gpath('meta','math')).set(!S.math).catch(fbErr)}else{S.math=!S.math;saveLocal();render()}break;
     case 'menuBtn':case 'menuBtn2':goMenu();break;
