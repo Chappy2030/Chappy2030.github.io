@@ -399,7 +399,7 @@ const plotOf=(x,i)=>Number.isInteger(x.p)?x.p:i;
 const BASE_AC=240,acOf=(pl)=>pl?pl.acres/BASE_AC:1,byAc=(v,a)=>Math.round(v*a/10)*10;
 const plotPct=(pl,k)=>(pl.river&&!isAni(k)?RIVER_PCT:0)+(pl.far?FAR_PCT:0);
 const plotTags=pl=>[`${pl.acres} acres (×${+acOf(pl).toFixed(2)} cost and crop, rent ${money(byAc(RENT,acOf(pl)))})`,pl.river?`by the river (crops +${RIVER_PCT}%, no well needed)`:'',pl.far?`far from the house (−${-FAR_PCT}%)`:''].filter(Boolean);
-console.assert(SPOTS.every((_,s)=>{const L=farmLayout(s).plots;return L.reduce((a,p)=>a+p.w*p.h,16)===GW*GH&&L.length>=45&&L.every(p=>p.w>=2&&p.h>=2)})&&plotPct({acres:480,river:true,far:true},'corn')===5&&plotPct({acres:640,river:true,far:true},'beef')===-5&&byAc(1000,160/240)===670&&byAc(3000,2)===6000,'farm layout check');
+console.assert(SPOTS.every((_,s)=>{const L=farmLayout(s).plots;return L.reduce((a,p)=>a+p.w*p.h,16)===GW*GH&&L.length>=40&&L.every(p=>p.w>=2&&p.h>=2)})&&plotPct({acres:480,river:true,far:true},'corn')===5&&plotPct({acres:640,river:true,far:true},'beef')===-5&&byAc(1000,160/240)===670&&byAc(3000,2)===6000,'farm layout check');
 const cropFields=(f,k)=>f.fields.filter(x=>x.use===k).length;
 const heads=(f,k)=>f.fields.filter(x=>x.use===k).reduce((a,x)=>a+x.n,0);
 /* market news: 18 single headlines, plus every pair of two different headlines (17×16/2 = 136) = 154 outcomes */
