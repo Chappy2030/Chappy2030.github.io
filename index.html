@@ -670,7 +670,7 @@ function nebraska(f,ed){
     :`Crops go to the nearest sale town (gold squares) for ${money(HAUL)} a mile per crop field. One farm per town.`;
   const town=i=>{const d=haulTo(i),tk=taken.has(i);return `<button class="town" data-spot="${i}" aria-pressed="${sp===i}" ${tk?'disabled':''}><b>${esc(SPOTS[i][0])}${tk?' (taken)':''}</b><small>Bonus: ${PERK[REGION(i)]}</small><small>${d.mi} mi to ${d.town} · ${money(d.mi*HAUL)} a crop field</small></button>`};
   const towns=mv?`<div class="towns">${['west','central','east'].map(r=>`<div><p class="grp">${r[0].toUpperCase()+r.slice(1)}: ${PERK[r]}</p>${SPOTS.map((s,i)=>REGION(i)===r?town(i):'').join('')}</div>`).join('')}</div>`:'';
-  const head=mv?`<h2>Step 1: Where is ${esc(f.name)}?</h2><p>Tap a town below or on the map, then press <b>Lock in</b>. You can't move later.</p>`:'<p class="lbl">Your farm in Nebraska</p>';
+  const head=mv?`<h2>Step 1: Where is ${esc(f.name)}?</h2><p>Tap a town below or on the map, then press <b>Lock in</b>. You can't move later.</p>`:f.spot!=null?`<h2>${esc(f.name)} is in ${esc(SPOTS[f.spot][0])}</h2>`:'<h2>Your farm in Nebraska</h2>';
   const lock=mv?`<div class="row"><button class="big" id="lockSpot" ${h?'':'disabled'}>${h?`Lock in ${esc(SPOTS[sp][0])}`:'Tap a town first'}</button></div>`:'';
   return `${head}<svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg>${towns}<p>${msg}</p>${lock}`;
 }
