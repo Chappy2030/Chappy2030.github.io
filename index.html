@@ -688,7 +688,7 @@ function tile(x,i,W=100,H=100){
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
 }
 /* the county-map backdrop: gravel section roads, neighbours' grass, the river with its trees, and the farmstead */
-function county(L){
+function county(L,silos=0){
   const r=rnd(L.house[0]*31+L.house[1]*7+L.riv[0][1]*100|0);
   /* trees are clumps of three crowns with a shadow, so shelterbelts read as real canopy */
   const tree=(x,y,s)=>{const c=r()<.5?'#3b6328':'#4a7431',o=[[0,0,1],[s*.55,s*.35,.75],[-s*.45,s*.4,.7]];return o.map(([a,b,m])=>`<circle cx="${x+a+2.5}" cy="${y+b+3}" r="${s*m}" fill="#0003"/>`).join('')+o.map(([a,b,m])=>`<circle cx="${x+a}" cy="${y+b}" r="${s*m}" fill="${c}"/>`).join('')+`<circle cx="${x-s*.3}" cy="${y-s*.3}" r="${s*.45}" fill="#ffffff1f"/>`};
@@ -719,6 +719,10 @@ function county(L){
   g+=`<rect x="${hx+50}" y="${hy+57}" width="4.5" height="9" rx="1" fill="#2d5b8a"/><rect x="${hx+50.6}" y="${hy+59}" width="3.3" height="2.2" fill="#9cc3e0"/>`
     +[[34,66,8],[47,72,7]].map(([a,b,s])=>`<circle cx="${hx+a+2}" cy="${hy+b+2}" r="${s}" fill="#0003"/><circle cx="${hx+a}" cy="${hy+b}" r="${s}" fill="#c3c8cc"/><circle cx="${hx+a}" cy="${hy+b}" r="${s*.55}" fill="none" stroke="#8e959a"/><circle cx="${hx+a}" cy="${hy+b}" r="1.5" fill="#8e959a"/>`).join('')
     +`<text x="${hx+56}" y="${hy+94}" text-anchor="middle" font-size="10" font-weight="700" fill="#2a1a10" stroke="#f3efe2" stroke-width="3" paint-order="stroke">HOME</text>`;
+  /* milk silos: tall stainless tanks, long shadows; 5 under the shed, 3 by the house, then a count */
+  const spots=[[60,81],[67.5,81],[75,81],[82.5,81],[90,81],[24,36],[24,44],[24,52]];
+  spots.slice(0,silos).forEach(([a,b])=>{g+=`<path d="M${hx+a} ${hy+b}l6 5" stroke="#0004" stroke-width="7" stroke-linecap="round"/><circle cx="${hx+a}" cy="${hy+b}" r="3.4" fill="#dfe4e8" stroke="#7d848a" stroke-width=".7"/><circle cx="${hx+a-1}" cy="${hy+b-1}" r="1.3" fill="#fff"/>`});
+  if(silos>spots.length)g+=`<text x="${hx+90}" y="${hy+74}" text-anchor="middle" font-size="7" font-weight="700" fill="#2a1a10" stroke="#f3efe2" stroke-width="2" paint-order="stroke">+${silos-spots.length}</text>`;
   return `<svg class="bg" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
 }
 /* a braided prairie river (wide sandbars, two channels, cottonwoods), drawn over the fields so crops stop at its banks */
@@ -771,7 +775,7 @@ function render(){
     const lay=farmLayout(f.spot),taken=new Set(f.fields.map(plotOf));
     const at=pl=>`style="left:${(pl.x+.08)/GW*100}%;top:${(pl.y+.12)/GH*100}%;width:${(pl.w-.16)/GW*100}%;height:${(pl.h-.24)/GH*100}%"`;
     const badges=(pl,ins)=>`<span class="badges">${ins?'<i>Insured</i>':''}${pl.river?'<i class="riv">River</i>':''}${pl.far?'<i>Far</i>':''}</span>`;
-    $('map').innerHTML=county(lay)+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(isAni(x.use)?` ×${x.n}`:''):'Fallow';
+    $('map').innerHTML=county(lay,(+f.barn||0)+(p.nb||0))+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(isAni(x.use)?` ×${x.n}`:''):'Fallow';
       return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
       +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(byAc(RENT,acOf(pl)))}: ${plotTags(pl).join(', ')}"><span>${money(byAc(RENT,acOf(pl)))}<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'')+riverSvg(lay);
     $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk silos: ${+f.barn||0}${p.nb?` + ${p.nb} new`:''}<br><small>Each holds ${SILO} dairy cows (${money(BARN)})</small></span></div>`
