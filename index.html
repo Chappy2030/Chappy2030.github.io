@@ -1004,7 +1004,7 @@ document.addEventListener('click',e=>{
     if(x.use===k&&isAni(k)){const cap=herdCap(f,x);if(x.n<cap)tryChange(f,()=>{x.n++});else toast(`That field is full: ${cap} ${k==='hens'?'hogs':'head'}.`);return}
     tryChange(f,()=>plantK(f,x,k));return}U.sel=U.sel.includes(i)?U.sel.filter(j=>j!==i):[...U.sel,i];render();return}
   if(t.dataset.rent){const p=+t.dataset.rent,k=!U.sel.length&&U.brush;if(!f.fields.some((x,i)=>plotOf(x,i)===p)&&tryChange(f,()=>{const x={own:false,use:null,n:0,ins:false,p};if(k)plantK(f,x,k);f.fields.push(x)})&&!k){U.sel=[...U.sel,f.fields.length-1];render()}return}
-  if(t.dataset.use){const k=t.dataset.use;if(!U.sel.length){U.brush=U.brush===k?null:k;render();return}tryChange(f,()=>{for(const x of selF(f))plantK(f,x,k)});return}
+  if(t.dataset.use){const k=t.dataset.use;if(!U.sel.length){U.brush=U.brush===k?null:k;render();return}if(tryChange(f,()=>{for(const x of selF(f))plantK(f,x,k)})&&!isAni(k)){U.sel=[];render()}return}/* crops: done, so deselect; animals stay selected for the head-count stepper */
   if(t.dataset.check){const k=t.dataset.check,g=S.farms.find(z=>z.id===k),v=parseFloat(($('ans'+k).value||'').replace(/[^0-9.\-]/g,''));
     if(g&&g.res&&Math.abs(v-g.res.income)<1){U.rev[k]=true;toast('Correct!')}else U.tries[k]=(U.tries[k]||0)+1;renderModal();return}
   if(t.dataset.show){U.rev[t.dataset.show]=true;renderModal();return}
