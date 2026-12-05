@@ -684,9 +684,17 @@ function county(L){
   g+=`<rect x="${hx+4}" y="${hy+5}" width="92" height="90" fill="#8fa55f"/><rect x="${hx+22}" y="${hy+28}" width="66" height="58" rx="4" fill="#d2c39b"/><path d="M${hx+55} ${hy+86}v10" stroke="#d2c39b" stroke-width="8"/>`;
   for(let n=0;n<9;n++)g+=tree(hx+11+n*10,hy+13,5.5);
   for(let n=1;n<8;n++)g+=tree(hx+11,hy+13+n*10,5.5);
-  g+=`<rect x="${hx+29}" y="${hy+34}" width="22" height="17" fill="#0003" transform="translate(2 2)"/><rect x="${hx+29}" y="${hy+34}" width="22" height="17" fill="#6b5a4e"/><path d="M${hx+29} ${hy+42.5}h22" stroke="#4d3f36" stroke-width="1.5"/><rect x="${hx+29}" y="${hy+34}" width="22" height="8.5" fill="#7d6a5d"/>`
-    +`<rect x="${hx+58}" y="${hy+32}" width="26" height="22" fill="#0003" transform="translate(2 2)"/><rect x="${hx+58}" y="${hy+32}" width="13" height="22" fill="#a3311f"/><rect x="${hx+71}" y="${hy+32}" width="13" height="22" fill="#8a2718"/>`
-    +`<rect x="${hx+58}" y="${hy+60}" width="26" height="14" fill="#9aa1a6"/><path d="M${hx+58} ${hy+67}h26" stroke="#7d8489"/>`
+  /* house: hip roof with four shaded faces, chimney, porch; barn: gambrel roof with ridge, cupola and a metal lean-to; shed: ribbed steel */
+  {const x=hx+29,y=hy+34,w=22,h=17,a=6;
+  g+=`<rect x="${x+2}" y="${y+2}" width="${w}" height="${h}" fill="#0004"/><rect x="${x+7}" y="${y+h}" width="9" height="3.5" fill="#d9d1bf" stroke="#8c8270" stroke-width=".5"/>`
+    +`<path d="M${x} ${y}H${x+w}L${x+w-a} ${y+h/2}H${x+a}Z" fill="#857263"/><path d="M${x+w} ${y}V${y+h}L${x+w-a} ${y+h/2}Z" fill="#6f5d50"/><path d="M${x} ${y+h}H${x+w}L${x+w-a} ${y+h/2}H${x+a}Z" fill="#5a4b40"/><path d="M${x} ${y}V${y+h}L${x+a} ${y+h/2}Z" fill="#76645a"/>`
+    +`<path d="M${x} ${y}L${x+a} ${y+h/2}L${x} ${y+h}M${x+w} ${y}L${x+w-a} ${y+h/2}L${x+w} ${y+h}M${x+a} ${y+h/2}H${x+w-a}" fill="none" stroke="#3e332b" stroke-width=".7"/><rect x="${x+15}" y="${y+3}" width="3" height="3" fill="#8a4b3a" stroke="#4d2a20" stroke-width=".5"/>`}
+  {const x=hx+58,y=hy+32,w=26,h=22,m=x+w/2;
+  g+=`<rect x="${x+2.5}" y="${y+2.5}" width="${w+7}" height="${h}" fill="#0004"/><rect x="${x+w}" y="${y+3}" width="7" height="${h-6}" fill="#b4bbc0"/>`;for(let t=y+4.5;t<y+h-3;t+=2)g+=`<path d="M${x+w} ${t}h7" stroke="#949ba0" stroke-width=".5"/>`;
+  g+=`<rect x="${x}" y="${y}" width="${w/4}" height="${h}" fill="#b23a25"/><rect x="${x+w/4}" y="${y}" width="${w/4}" height="${h}" fill="#a3311f"/><rect x="${m}" y="${y}" width="${w/4}" height="${h}" fill="#8a2718"/><rect x="${m+w/4}" y="${y}" width="${w/4}" height="${h}" fill="#7a2114"/>`
+    +`<path d="M${m} ${y}V${y+h}" stroke="#5a170d" stroke-width="1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#f1ebe0" stroke-width=".8"/><rect x="${m-3}" y="${y+h/2-3}" width="6" height="6" fill="#f1ebe0" stroke="#7a2114" stroke-width=".5"/><path d="M${m-3} ${y+h/2-3}l6 6M${m+3} ${y+h/2-3}l-6 6" stroke="#9aa1a6" stroke-width=".6"/>`}
+  g+=`<rect x="${hx+60}" y="${hy+62}" width="26" height="14" fill="#0004"/><rect x="${hx+58}" y="${hy+60}" width="26" height="14" fill="#a9b0b5"/><rect x="${hx+58}" y="${hy+67}" width="26" height="7" fill="#959ca1"/>`;for(let t=hx+60;t<hx+84;t+=2)g+=`<path d="M${t} ${hy+60}v14" stroke="#8a9196" stroke-width=".5"/>`;
+  g+=`<rect x="${hx+50}" y="${hy+57}" width="4.5" height="9" rx="1" fill="#2d5b8a"/><rect x="${hx+50.6}" y="${hy+59}" width="3.3" height="2.2" fill="#9cc3e0"/>`
     +[[34,66,8],[47,72,7]].map(([a,b,s])=>`<circle cx="${hx+a+2}" cy="${hy+b+2}" r="${s}" fill="#0003"/><circle cx="${hx+a}" cy="${hy+b}" r="${s}" fill="#c3c8cc"/><circle cx="${hx+a}" cy="${hy+b}" r="${s*.55}" fill="none" stroke="#8e959a"/><circle cx="${hx+a}" cy="${hy+b}" r="1.5" fill="#8e959a"/>`).join('')
     +`<text x="${hx+56}" y="${hy+94}" text-anchor="middle" font-size="10" font-weight="700" fill="#2a1a10" stroke="#f3efe2" stroke-width="3" paint-order="stroke">HOME</text>`;
   return `<svg class="bg" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
