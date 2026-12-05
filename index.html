@@ -615,7 +615,18 @@ function endGame(){
 
 /* ---------- field drawings, seen from above ---------- */
 function rnd(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
-function pig(x,y){return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="3" rx="11" ry="3" fill="#0003"/><ellipse cx="0" cy="-3" rx="11" ry="7" fill="#f2a7b4" stroke="#8a4a55"/><ellipse cx="12" cy="-3" rx="4" ry="3.4" fill="#e88d9d" stroke="#8a4a55"/><path d="M5 -9l2 -4 3 3z" fill="#e0909e" stroke="#8a4a55"/><path d="M-11 -3c-3 -1 -3 2 -1 2" fill="none" stroke="#8a4a55"/></g>`}
+/* an outdoor hog lot from above: plank-fenced pens, each with a metal hoop hut, a round feeder and a muddy wallow */
+function hogLot(W,H,r){
+  const cx=Math.max(1,Math.round(W/90)),cy=Math.max(1,Math.round(H/90)),pw=W/cx,ph=H/cy;let g='';
+  for(let a=0;a<cx;a++)for(let b=0;b<cy;b++){const x=a*pw,y=b*ph;
+    g+=`<ellipse cx="${x+pw*(.55+r()*.2)}" cy="${y+ph*(.6+r()*.15)}" rx="${pw*.2}" ry="${ph*.13}" fill="#5b4330"/><ellipse cx="${x+pw*.6}" cy="${y+ph*.66}" rx="${pw*.12}" ry="${ph*.07}" fill="#6f5640" opacity=".8"/>`
+      +`<g transform="translate(${x+8} ${y+8})"><rect x="2" y="3" width="24" height="14" rx="6" fill="#0003"/><rect width="24" height="14" rx="6" fill="#c3c7cb"/>${[5,10,15,20].map(v=>`<path d="M${v} 1v12" stroke="#9aa0a6" stroke-width="1.2"/>`).join('')}<rect width="24" height="4" rx="2" y="10" fill="#0002"/></g>`
+      +`<circle cx="${x+pw-14}" cy="${y+14}" r="6.5" fill="#8d959b" stroke="#5f666b"/><circle cx="${x+pw-14}" cy="${y+14}" r="3" fill="#c9a24a"/>`}
+  for(let a=0;a<=cx;a++){const x=Math.min(W-1,Math.max(1,a*pw));g+=`<path d="M${x} 0V${H}" stroke="#e8dcc2" stroke-width="2"/>`;for(let y=0;y<=H;y+=18)g+=`<rect x="${x-1.6}" y="${y-1.6}" width="3.2" height="3.2" fill="#7a6248"/>`}
+  for(let b=0;b<=cy;b++){const y=Math.min(H-1,Math.max(1,b*ph));g+=`<path d="M0 ${y}H${W}" stroke="#e8dcc2" stroke-width="2"/>`}
+  return g;
+}
+function pig(x,y,s=1,rot=0){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><ellipse cx="0" cy="3" rx="11" ry="3" fill="#0003"/><ellipse cx="0" cy="-3" rx="11" ry="7" fill="#f2a7b4" stroke="#8a4a55"/><ellipse cx="12" cy="-3" rx="4" ry="3.4" fill="#e88d9d" stroke="#8a4a55"/><path d="M5 -9l2 -4 3 3z" fill="#e0909e" stroke="#8a4a55"/><path d="M-11 -3c-3 -1 -3 2 -1 2" fill="none" stroke="#8a4a55"/></g>`}
 function cow(x,y,body,spots){
   let g=`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="3" rx="13" ry="3" fill="#0003"/>`;
   g+=`<path d="M-9 0v6M-5 0v6M5 0v6M9 0v6" stroke="#2a1a10" stroke-width="2"/>`;
@@ -633,7 +644,7 @@ function tile(x,i,W=100,H=100){
   else if(k==='potato'){/* sugar beets: leafy rows with red beet tops */g+=`<rect width="100" height="100" fill="#6b4a30"/>`;for(let y=8;y<100;y+=13)for(let x0=6;x0<100;x0+=11)g+=`<circle cx="${x0+(y%2)*3}" cy="${y}" r="4.6" fill="#3f8a3c"/><circle cx="${x0+(y%2)*3}" cy="${y+3}" r="1.7" fill="#9c2047"/>`}
   else if(k==='corn'){g+=`<rect width="100" height="100" fill="#2c6a2b"/>`;for(let x0=3;x0<100;x0+=9)g+=`<rect x="${x0}" y="0" width="4" height="100" fill="#4f9a3c"/>`;for(let n=0;n<26;n++)g+=`<circle cx="${5+Math.floor(r()*11)*9}" cy="${r()*100}" r="1.6" fill="#ead66a"/>`}
   else if(k==='hay'){/* alfalfa: lush green with purple blossoms */g+=`<rect width="100" height="100" fill="#5e9e3a"/>`;for(let y=-100;y<100;y+=12)g+=`<path d="M0 ${y}l100 100" stroke="#73b44a" stroke-width="5"/>`;for(let n=0;n<45;n++)g+=`<circle cx="${r()*100}" cy="${r()*100}" r="${1.3+r()*1.4}" fill="${n%4?'#8a5bc4':'#b48ae0'}"/>`}
-  else if(k==='hens'){/* hog lot: bare mud with straw */g+=`<rect width="100" height="100" fill="#8a6a4a"/>`;for(let n=0;n<40;n++)g+=`<path d="M${r()*100} ${r()*100}l${4+r()*5} ${r()*3-1.5}" stroke="${n%3?"#c9b06a":"#6e5238"}" stroke-width="1.6"/>`}
+  else if(k==='hens'){/* hog lot ground: trampled dirt, darker wet patches, dry pale spots, a few grass tufts */g+=`<rect width="100" height="100" fill="#957554"/>`;for(let n=0;n<14;n++)g+=`<ellipse cx="${r()*100}" cy="${r()*100}" rx="${5+r()*10}" ry="${3+r()*6}" fill="${n%3?'#7f6145':'#ad9068'}" opacity=".7"/>`;for(let n=0;n<10;n++)g+=`<circle cx="${r()*100}" cy="${r()*100}" r="${1.5+r()*1.5}" fill="#7f9a4f"/>`;for(let n=0;n<18;n++)g+=`<path d="M${r()*100} ${r()*100}l${3+r()*4} ${r()*2-1}" stroke="#c4ab72" stroke-width="1.2"/>`}
   else{g+=`<rect width="100" height="100" fill="#6fa443"/>`;for(let n=0;n<30;n++){const a=r()*100,b=r()*100;g+=`<path d="M${a} ${b}l2 -4M${a+3} ${b}l0 -5" stroke="#4d8a2e" stroke-width="1.4"/>`}
   }
   /* the 100×100 drawing repeats across a plot of any size; cows go on top, spread over the plot */
@@ -644,7 +655,8 @@ function tile(x,i,W=100,H=100){
       g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#pt${i})"/>`+[.33,.62,.9].map(f=>`<circle cx="${cx}" cy="${cy}" r="${R*f}" fill="none" stroke="#0003" stroke-width="1.3"/>`).join('')
         +`<path d="M${cx} ${cy}l${(Math.cos(a)*R).toFixed(1)} ${(Math.sin(a)*R).toFixed(1)}" stroke="#e8e8e8" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="#ddd" stroke="#666"/>`}
   }else g+=`<rect width="${W}" height="${H}" fill="url(#pt${i})"/>`;
-  if(k&&isAni(k)){const n=x.n,cols=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*W/H)))),rows=Math.ceil(n/cols);for(let j=0;j<n;j++)g+=(k==='hens'?pig:cow)(((j%cols)+.5)/cols*W-2+r()*4,(Math.floor(j/cols)+.5)/rows*H+5+r()*3,k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
+  if(k==='hens'){g+=hogLot(W,H,r);for(let j=0;j<x.n;j++)g+=pig(14+r()*(W-28),22+r()*(H-30),.7,r()*360)}
+  else if(k&&isAni(k)){const n=x.n,cols=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*W/H)))),rows=Math.ceil(n/cols);for(let j=0;j<n;j++)g+=(k==='hens'?pig:cow)(((j%cols)+.5)/cols*W-2+r()*4,(Math.floor(j/cols)+.5)/rows*H+5+r()*3,k==='beef'?'#7a4122':'#f4f1ea',k==='dairy')}
   g+=`<rect width="${W}" height="${H}" fill="url(#sh${i})"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
 }
