@@ -136,9 +136,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .cont{display:grid;gap:8px;margin:10px 0}
 .cont button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;min-height:48px}
 .cont small{color:var(--soft)}
+.wild{background:linear-gradient(160deg,#d9a23a,#8a5a12);color:#fff;border-radius:16px;padding:22px 20px;margin:14px 0;text-align:center;animation:flip .6s ease-out;box-shadow:0 6px 24px #0006}.wild h3{font-size:30px;margin:6px 0 8px;line-height:1.15}.wild .fx{font-size:18px;font-weight:700;background:#0003;border-radius:8px;padding:6px 10px;display:inline-block;margin-top:6px}
 .wx{background:linear-gradient(160deg,#2f5f8f,#1b3550);color:#fff;border-radius:14px;padding:18px;margin:14px 0;animation:flip .6s ease-out}
 @keyframes flip{from{transform:rotateX(70deg);opacity:0}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.wx{animation:none}}
+@media(prefers-reduced-motion:reduce){.wx,.wild{animation:none}}
 .wx h3{font-size:28px}
 .wx p{margin:6px 0 12px;opacity:.9}
 .mults{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}
@@ -244,7 +245,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div>
       <h3>A year on the farm</h3>
       <ol>
-        <li><b>Market news</b> is read before you plant, so you can plan for it.</li>
+        <li><b>Wild card</b> (market news) stays secret until harvest, then pops up. It can help or hurt.</li>
         <li>Plant fields, stock pastures, buy wells, milk silos or insurance. Tap several fields on the map to plant them all at once; tap empty land to rent it.</li>
         <li><b>Harvest:</b> a spring and a summer are drawn (144 possible years, plus 6 rare natural disasters: tornadoes, floods, drought, blizzard, wildfire, locusts). Each crop or animal earns its cost <b>×</b> the weather multiplier, plus or minus the market news (154 possible headlines). Every field also gets its own luck, from −10% to +10%.</li>
         <li>Your cash carries into next year. Most cash after the loan is repaid wins.</li>
@@ -285,6 +286,8 @@ const P={
  wheat:{n:'Wheat',c:1000,t:'dry'},barley:{n:'Oats',c:1000,t:'dry'},sun:{n:'Sorghum',c:1000,t:'dry'},canola:{n:'Soybeans',c:1000,t:'dry'},
  potato:{n:'Sugar beets',c:2000,t:'wet'},corn:{n:'Corn',c:3000,t:'wet'},hay:{n:'Alfalfa',c:2000,t:'wet'},
  beef:{n:'Beef cattle',c:1000,t:'herd'},dairy:{n:'Dairy cattle',c:1000,t:'herd'},hens:{n:'Hogs',c:1000,t:'coop'}};
+/* the wild card stays secret until harvest, then shows as a big gold card */
+const wildCard=m=>`<div class="wild"><p class="lbl" style="color:#fffc">Wild card</p><h3>${m.t}</h3><p>${m.d}</p><p class="fx">${m.fx}</p></div>`;
 const isAni=k=>P[k].t==='herd'||P[k].t==='coop';/* cattle and hogs go by head; everything else is a crop */
 const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=5;
 /* weather: every year draws a spring and a summer; each adds to a normal ×3 year for
@@ -841,7 +844,7 @@ function render(){
       +(ed&&f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')+act;
   }
   const m=MK[S.market];
-  $('news').innerHTML=`<p class="lbl">Market news for Year ${S.year}</p><h2>${m.t}</h2><p>${m.d}</p><p class="fx">${m.fx}</p>${S.year>1?`<p class="note">Living costs of ${money(LIVING)} were paid this spring.</p>`:''}`;
+  $('news').innerHTML=(S.phase==='plan'?`<p class="lbl">Wild card for Year ${S.year}</p><h2>?</h2><p>Revealed at harvest. It could help you or hurt you.</p>`:`<p class="lbl">Wild card for Year ${S.year}</p><h2>${m.t}</h2><p>${m.d}</p><p class="fx">${m.fx}</p>`)+`${S.year>1?`<p class="note">Living costs of ${money(LIVING)} were paid this spring.</p>`:''}`;
   $('prices').innerHTML=[['Dryland crops (per 240 acres)',['wheat','barley','sun','canola']],['Irrigated crops (per 240 acres)',['potato','corn','hay']],['Animals',['beef','dairy','hens']]].map(([h,ks])=>`<tr><th colspan="2">${h}</th></tr>`+ks.map(k=>`<tr><td>${P[k].n}${k==='hens'?' (flock)':P[k].t==='herd'?' (head)':''}</td><td>${money(P[k].c)}</td></tr>`).join('')).join('')
     +`<tr><th colspan="2">Farm costs</th></tr><tr><td>Rent a 240-acre field (per year)</td><td>${money(RENT)}</td></tr><tr><td>Well (keep forever)</td><td>${money(WELL)}</td></tr><tr><td>Milk silo (holds 10 dairy cows)</td><td>${money(BARN)}</td></tr><tr><td>Crop insurance (per field)</td><td>${money(INS)}</td></tr><tr><td>Living costs from Year 2</td><td>${money(LIVING)}</td></tr>`;
   renderModal();
@@ -894,7 +897,7 @@ function renderStage(){
       ${n>3?`<ol class="lb">${fs.slice(3).map((f,i)=>`<li><span class="pl">${i+4}</span><span>${esc(f.name)}</span>${status(f)||'<span></span>'}<span class="cash">${money(val(f))}</span></li>`).join('')}</ol>`:''}`
       :`<div class="empty-lb" style="margin-top:18px">Waiting for farms to join…<br>Players go to <b>${esc(location.host+location.pathname)}</b> and enter <b>${esc(S.code)}</b></div>`}</div>`;
   const m=MK[S.market];
-  const news=`<div class="news"><p class="lbl">Wild card for Year ${S.year}</p><h3>${m.t}</h3><p>${m.d}</p><p><b>${m.fx}</b></p></div>`;
+  const news=S.phase==='plan'?`<div class="news"><p class="lbl">Wild card for Year ${S.year}</p><h3>?</h3><p>Revealed at harvest.</p></div>`:wildCard(m);
   let mid='',btn='';
   if(S.phase==='plan'){
     mid=news+`<p>${ready} of ${n} farm${n===1?'':'s'} done planning.</p>`;
@@ -979,9 +982,9 @@ function renderModal(){
     if(!on||S.host)foot=`<div class="row" style="margin-top:20px"><button class="big" id="nextBtn">${S.year>=Y()?'Pay back the bank and see who won':`Start Year ${S.year+1}`}</button></div>${on?'<button class="lnk" id="hideRes">Look at the farms first</button>':''}`;
     else{const me=S.farms.find(z=>z.id===S.me),n=S.farms.filter(z=>z.ready).length;
       foot=`<div class="row" style="margin-top:18px">${me?`<button class="big${me.ready?' done':''}" id="readyNext">${readyLabel(me)}</button>`:''}<button class="ghost" id="hideRes">Back to my farm</button></div><p class="note">${n} of ${S.farms.length} farms ready. The host ${S.year>=Y()?'finishes the game':`starts Year ${S.year+1}`} when everyone is ready.</p>`}
-    h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>${!on||S.host?`<div class="row"><button class="ghost" id="nextTop">${S.year>=Y()?"Pay back the bank and see who won":`Start Year ${S.year+1}`}</button></div>`:""}
+    h=wrap(`<h2 id="mh">Harvest, Year ${S.year}</h2>${wildCard(m)}${!on||S.host?`<div class="row"><button class="ghost" id="nextTop">${S.year>=Y()?"Pay back the bank and see who won":`Start Year ${S.year+1}`}</button></div>`:""}
       <div class="wx"><p class="lbl" style="color:#ffffffcc">Weather card</p><h3>${w.t}</h3><p>${w.d}</p><div class="mults">${K.map((k,i)=>`<div><span>${P[k].n}</span><b>×${w.m[i]}</b></div>`).join('')}</div></div>
-      <p><b>Market news:</b> ${m.t}. ${m.fx}.</p>
+
       ${list.map(f=>farmResult(f,f.id)).join('')}${on&&!S.host?standings():''}${foot}`);
   }else if(S&&!bigScreen()&&S.phase==='final'&&U.hideRes!==`${S.code||'L'}-final`){
     const fs=[...S.farms].map(f=>({...f,final:f.cash-PAYBACK})).sort((a,b)=>b.final-a.final),mx=Math.max(1,...fs.map(f=>Math.abs(f.final))),P=Math.max(0,...fs.flatMap(f=>(f.hist||[]).map(x=>x.year)));
@@ -990,7 +993,7 @@ function renderModal(){
       <div class="board">${fs.map(f=>`<div class="bar"><span>${esc(f.name)}</span><i class="${f.final<0?'neg':''}" style="width:${Math.max(2,Math.abs(f.final)/mx*100)}%"></i><b>${money(f.final)}</b></div>`).join('')}</div>
       <div class="scroll"><table class="rt"><tr><th>Farm</th>${Array.from({length:P},(_,i)=>`<th>Year ${i+1}</th>`).join('')}<th>After loan</th></tr>${fs.map(f=>`<tr><td>${esc(f.name)}</td>${Array.from({length:P},(_,i)=>{const h=f.hist.find(x=>x.year===i+1);return `<td>${h?money(h.cash):'–'}</td>`}).join('')}<td><b>${money(f.final)}</b></td></tr>`).join('')}</table></div>
       <h3 style="margin-top:20px">Think it over</h3>
-      <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>Market news came before planting. How did it change what you grew?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
+      <ol><li>Which decision helped your farm the most? Use your numbers.</li><li>The wild card came at harvest. How did it change your result?</li><li>Was crop insurance worth it for your farm? Show the math.</li><li>Real farmers face changing rainfall, fuel prices and trade deals. Pick one and explain how it could change what a family farm grows.</li></ol>
       <div class="row"><button class="big" id="menuBtn2">Back to the menu</button><button class="ghost" id="hideFinal">Look at the farms</button></div>`);
   }
   el.innerHTML=h;
