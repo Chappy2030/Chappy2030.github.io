@@ -66,7 +66,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 @media(max-width:700px){.towns{grid-template-columns:minmax(0,1fr)}}
 .ne .row:last-child{position:sticky;bottom:0;padding:10px 0;background:var(--panel)}
 .plus{color:#2f8a3a;font-size:12px;font-weight:700;white-space:nowrap}
-.ne{margin-top:14px}.ne svg{width:100%;max-width:560px;height:auto;display:block;margin:10px 0}.picking .ne svg{max-width:none}.ne p{color:var(--soft);margin:0}.ne select{width:100%;margin-top:4px}
+.ne{margin-top:14px}.ne svg{width:100%;max-width:760px;height:auto;display:block;margin:10px 0}.picking .ne svg{max-width:none}.ne p{color:var(--soft);margin:0}.ne select{width:100%;margin-top:4px}
 .chip{border:0;background:var(--panel);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
 .chip svg{width:34px;height:34px;flex:none}
 .step{display:inline-flex;align-items:center;gap:4px}
@@ -865,7 +865,7 @@ function setSpot(f,i){
 function nebraska(f,ed){
   const mv=canMove(f),taken=new Set(S.farms.filter(o=>o!==f&&o.spot!=null).map(o=>o.spot));
   const sp=f.spot??(mv&&!taken.has(U.pend[f.id])?U.pend[f.id]:null),h=haulTo(sp);
-  let g=`<rect x="-30" y="-26" width="660" height="330" rx="12" fill="#f6f1e4"/><polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
+  let g=`<rect x="-30" y="-26" width="660" height="350" rx="12" fill="#f6f1e4"/><polygon points="${NE_OUT.map(p=>nePt(...p).join(',')).join(' ')}" fill="#e9dfc7" stroke="#8a6d3b" stroke-width="2"/>`;
   for(const lon of[-100.5,-98]){const x=nePt(43,lon)[0];g+=`<path d="M${x} 0V275" stroke="#8a6d3b" stroke-width="1.5" stroke-dasharray="3 5"/>`}
   [['WEST: cattle +1',-102.3],['CENTRAL: irrigated +1',-99.25],['EAST: dryland +1',-96.9]].forEach(([t,lon])=>{const[x,y]=nePt(39.72,lon);g+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6d3b">${t}</text>`});
   if(h){const a=nePt(SPOTS[sp][1],SPOTS[sp][2]),s=SELL.find(x=>x[0]===h.town),b=nePt(s[1],s[2]);g+=`<path d="M${a}L${b}" stroke="#c2361f" stroke-width="2.5" stroke-dasharray="6 4"/>`}
@@ -885,7 +885,7 @@ function nebraska(f,ed){
   const towns=mv?`<div class="towns">${['west','central','east'].map(r=>`<div><p class="grp">${r[0].toUpperCase()+r.slice(1)}: ${PERK[r]}</p>${SPOTS.map((s,i)=>REGION(i)===r?town(i):'').join('')}</div>`).join('')}</div>`:'';
   const head=mv?`<h2>Step 1: Where is ${esc(f.name)}?</h2><p>Tap a town below or on the map, then press <b>Lock in</b>. You can't move later.</p>`:f.spot!=null?`<h2>${esc(f.name)} is in ${esc(SPOTS[f.spot][0])}</h2>`:'<h2>Your farm in Nebraska</h2>';
   const lock=mv?`<div class="row"><button class="big" id="lockSpot" ${h?'':'disabled'}>${h?`Lock in ${esc(SPOTS[sp][0])}`:'Tap a town first'}</button></div>`:'';
-  return `${head}<svg viewBox="-30 -26 660 330" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg>${towns}<p>${msg}</p>${lock}`;
+  return `${head}<svg viewBox="-30 -26 660 350" role="img" aria-label="Map of Nebraska with farm towns and sale towns">${g}</svg>${towns}<p>${msg}</p>${lock}`;
 }
 const readyLabel=f=>f.ready?'Ready ✓ (tap to undo)':S.year>=Y()?'Ready to finish':`Ready for Year ${S.year+1}`;
 function joinLink(){return location.origin+location.pathname+'?join='+S.code}
