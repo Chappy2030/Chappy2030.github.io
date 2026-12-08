@@ -288,6 +288,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li><b>Grain bins</b> ($2,000 each, keep forever): tick "Store in a grain bin" on a crop field. That harvest is not sold; next year it sells for 10% more, moved up or down by next year's market news (each point is a third). Grain left at the end is sold at its value.</li>
         <li><b>Buy land</b> ($5,000 per 240 acres, once): select rented fields and press Buy. No more rent, they come back every year, and the land is sold for what you paid at the end.</li>
         <li><b>Lottery tickets</b> ($100,000 each, this year only): each has a 3% chance to pay $3,000,000 at harvest.</li>
+        <li><b>Good years, then hard times</b>: years 1 to 3 are good, everything you grow earns 20% more. From year 4 the land wears out and prices slide: year 4 earns 5% less, year 5 10% less, and 5% worse every year after (up to 60%).</li>
         <li><b>Crop insurance</b> ($300 a field) means that field's multiplier can't drop below ×1.</li>
         <li><b>Do the math</b> mode hides each farm's income until the team works it out.</li>
       </ul>
@@ -315,6 +316,10 @@ const P={
 const wildCard=m=>`<div class="wild"><p class="lbl" style="color:#fffc">Wild card</p><h3>${m.t}</h3><p>${m.d}</p><p class="fx">${m.fx}</p></div>`;
 const isAni=k=>P[k].t==='herd'||P[k].t==='coop';/* cattle and hogs go by head; everything else is a crop */
 const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=3,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10,VARIETY=4,MAXVARIETY=20,SAME=8,SAMEPCT=10,SAMESTEP=5;
+const GOODYEARS=3,GOODPCT=20,HARDPCT=5,HARDMAX=60;
+/* the first GOODYEARS years are kind (+GOODPCT%), then each year after is HARDPCT% harsher, up to −HARDMAX% */
+const yearPct=y=>y<=GOODYEARS?GOODPCT:-Math.min(HARDMAX,(y-GOODYEARS)*HARDPCT);
+console.assert(yearPct(1)===20&&yearPct(3)===20&&yearPct(4)===-5&&yearPct(10)===-35&&yearPct(20)===-60,'year luck check');
 const samePct=n=>Math.min(100,Math.ceil(Math.max(0,n-SAME)/SAMESTEP)*SAMEPCT);
 console.assert(samePct(8)===0&&samePct(9)===10&&samePct(13)===10&&samePct(14)===20&&samePct(18)===20&&samePct(19)===30,'same-crop penalty check');
 /* weather: every year draws a spring and a summer; each adds to a normal ×3 year for
@@ -520,6 +525,9 @@ function harvestFarm(f,w,mi,year){
   {const fl=lines.slice(0,nField),uses=g.fields.filter(x=>x.use).map(x=>x.use);
     for(const k of new Set(uses)){const n=uses.filter(u=>u===k).length,base=fl.reduce((a,l,j)=>a+(uses[j]===k?l.inc:0),0);
       const sp=samePct(n);if(sp&&base>0)lines.push({l:`Too much ${P[k].n}: ${n} fields (pests and tired soil, −${sp}%)`,cost:base,m:+(1-sp/100).toFixed(2),pct:0,inc:-Math.round(base*sp/100)})}}
+  /* good early years, then hard times: applies to everything grown this year */
+  {const yp=yearPct(year),base=lines.slice(0,nField).reduce((a,b)=>a+b.inc,0)+(g.hens?lines[nField].inc:0);
+    if(yp&&base>0)lines.push({l:yp>0?`Good years (year ${year} of the first ${GOODYEARS}): +${yp}%`:`Hard times (year ${year}): worn land and low prices, −${-yp}%`,cost:base,m:+(1+yp/100).toFixed(2),pct:0,inc:Math.round(base*yp/100)})}
   /* lottery: each ticket has a LOTTO_PCT% chance at the jackpot */
   for(let t=0;t<g.lotto;t++){const won=Math.random()*100<LOTTO_PCT;lines.push({l:won?'Lottery ticket: JACKPOT!':'Lottery ticket: no luck',cost:LOTTO,m:won?JACKPOT/LOTTO:0,inc:won?JACKPOT:0})}
   const extra=m.cash?m.cash(g):0;
