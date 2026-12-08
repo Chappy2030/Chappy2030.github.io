@@ -287,7 +287,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li><b>Your fields carry over</b>: next year starts with this year's fields, crops and herds still planted (you pay rent and seed again). Wells, silos, bins and bought land are yours forever.</li>
         <li><b>Grain bins</b> ($2,000 each, keep forever): tick "Store in a grain bin" on a crop field. That harvest is not sold; next year it sells for 10% more, moved up or down by next year's market news (each point is a third). Grain left at the end is sold at its value.</li>
         <li><b>Buy land</b> ($5,000 per 240 acres, once): select rented fields and press Buy. No more rent, they come back every year, and the land is sold for what you paid at the end.</li>
-        <li><b>Lottery tickets</b> ($100,000 each, this year only): each has a 5% chance to pay $3,000,000 at harvest.</li>
+        <li><b>Lottery tickets</b> ($100,000 each, this year only): each has a 3% chance to pay $3,000,000 at harvest.</li>
         <li><b>Crop insurance</b> ($300 a field) means that field's multiplier can't drop below ×1.</li>
         <li><b>Do the math</b> mode hides each farm's income until the team works it out.</li>
       </ul>
@@ -314,7 +314,7 @@ const P={
 /* the wild card stays secret until harvest, then shows as a big gold card */
 const wildCard=m=>`<div class="wild"><p class="lbl" style="color:#fffc">Wild card</p><h3>${m.t}</h3><p>${m.d}</p><p class="fx">${m.fx}</p></div>`;
 const isAni=k=>P[k].t==='herd'||P[k].t==='coop';/* cattle and hogs go by head; everything else is a crop */
-const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=5,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10,VARIETY=4,MAXVARIETY=20,SAME=8,SAMEPCT=10,SAMESTEP=5;
+const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=3,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10,VARIETY=4,MAXVARIETY=20,SAME=8,SAMEPCT=10,SAMESTEP=5;
 const samePct=n=>Math.min(100,Math.ceil(Math.max(0,n-SAME)/SAMESTEP)*SAMEPCT);
 console.assert(samePct(8)===0&&samePct(9)===10&&samePct(13)===10&&samePct(14)===20&&samePct(18)===20&&samePct(19)===30,'same-crop penalty check');
 /* weather: every year draws a spring and a summer; each adds to a normal ×3 year for
