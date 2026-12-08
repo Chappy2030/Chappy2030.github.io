@@ -43,6 +43,7 @@
               "borrow": { ".validate": "newData.isNumber() && newData.val() >= -100000 && newData.val() <= 100000" },
               "xw": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
               "xs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+              "xwAt": { "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 99" } },
               "xb": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
               "ready": { ".validate": "newData.isBoolean()" },
               "spot": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 29" },
