@@ -279,7 +279,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li><b>Wells</b> ($1,000) are needed for irrigated crops, one per irrigated field. You keep them forever. Wells, milk silos and grain bins are bought for you when your plan needs them, and you can buy extra any year with the + buttons in your farmyard.</li>
         <li><b>Milk silos</b> ($5,000 each, keep forever): each one holds 10 dairy cows. Dairy pays more on average, but the milk price swings from −2 to +3 on the multiplier every year.</li>
         <li><b>Variety</b>: every different crop or animal you raise adds 4% to what your farm grows, up to +20% for 6 kinds.</li>
-        <li><b>Too much of one thing</b>: more than 8 fields of the same crop or animal brings pests and tired soil, and those fields lose 10% of their harvest.</li>
+        <li><b>Too much of one thing</b>: more than 8 fields of the same crop or animal brings pests and tired soil. Fields 9 to 13 cost 10% of that harvest, 14 to 18 cost 20%, and every 5 more fields another 10%.</li>
         <li><b>Crop rotation</b>: plant a different crop on a field than last year for +5%, or +10% after soybeans or alfalfa (they feed the soil).</li>
         <li><b>Bank loan</b>: borrow up to $100,000 in $10,000 steps. You pay 10% interest every year on what you owe, and the loan is paid back from your cash at the end. Use − to repay early.</li>
         <li><b>Your fields carry over</b>: next year starts with this year's fields, crops and herds still planted (you pay rent and seed again). Wells, silos, bins and bought land are yours forever.</li>
@@ -311,7 +311,9 @@ const P={
 /* the wild card stays secret until harvest, then shows as a big gold card */
 const wildCard=m=>`<div class="wild"><p class="lbl" style="color:#fffc">Wild card</p><h3>${m.t}</h3><p>${m.d}</p><p class="fx">${m.fx}</p></div>`;
 const isAni=k=>P[k].t==='herd'||P[k].t==='coop';/* cattle and hogs go by head; everything else is a crop */
-const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=5,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10,VARIETY=4,MAXVARIETY=20,SAME=8,SAMEPCT=10;
+const RENT=1000,WELL=1000,BARN=5000,INS=300,LIVING=5000,LOAN=25000,PAYBACK=25000,BASEYEARS=10,ADDYEARS=3,MAXH=10,HERD=5,SILO=10,LOTTO=100000,JACKPOT=3000000,LOTTO_PCT=5,LAND=5000,BIN=2000,BIN_PREMIUM=10,LOANSTEP=10000,MAXDEBT=100000,RATE=10,VARIETY=4,MAXVARIETY=20,SAME=8,SAMEPCT=10,SAMESTEP=5;
+const samePct=n=>Math.min(100,Math.ceil(Math.max(0,n-SAME)/SAMESTEP)*SAMEPCT);
+console.assert(samePct(8)===0&&samePct(9)===10&&samePct(13)===10&&samePct(14)===20&&samePct(18)===20&&samePct(19)===30,'same-crop penalty check');
 /* weather: every year draws a spring and a summer; each adds to a normal ×3 year for
    [wheat, oats, sorghum, soybeans, sugar beets, corn, alfalfa, beef, dairy, hogs]. 12 springs × 12 summers = 144 outcomes. */
 const SPRING=[
@@ -511,10 +513,10 @@ function harvestFarm(f,w,mi,year){
   /* variety: each extra kind of crop or animal adds VARIETY% to what the farm grew, up to MAXVARIETY% */
   {const kinds=new Set([...g.fields.map(x=>x.use).filter(Boolean),...(g.hens?['hens']:[])]).size,vp=Math.min(MAXVARIETY,Math.max(0,kinds-1)*VARIETY),base=lines.slice(0,nField).reduce((a,b)=>a+b.inc,0)+(g.hens?lines[nField].inc:0);
     if(vp&&base>0)lines.push({l:`Variety bonus: ${kinds} kinds of crops and animals`,cost:base,m:+(1+vp/100).toFixed(2),pct:0,inc:Math.round(base*vp/100)})}
-  /* too much of one thing: more than SAME fields of one crop or animal loses SAMEPCT% of what those fields grew */
+  /* too much of one thing: past SAME fields of one crop or animal, every SAMESTEP more (or part of it) loses SAMEPCT% of what those fields grew */
   {const fl=lines.slice(0,nField),uses=g.fields.filter(x=>x.use).map(x=>x.use);
     for(const k of new Set(uses)){const n=uses.filter(u=>u===k).length,base=fl.reduce((a,l,j)=>a+(uses[j]===k?l.inc:0),0);
-      if(n>SAME&&base>0)lines.push({l:`Too much ${P[k].n}: ${n} fields (pests and tired soil)`,cost:base,m:+(1-SAMEPCT/100).toFixed(2),pct:0,inc:-Math.round(base*SAMEPCT/100)})}}
+      const sp=samePct(n);if(sp&&base>0)lines.push({l:`Too much ${P[k].n}: ${n} fields (pests and tired soil, −${sp}%)`,cost:base,m:+(1-sp/100).toFixed(2),pct:0,inc:-Math.round(base*sp/100)})}}
   /* lottery: each ticket has a LOTTO_PCT% chance at the jackpot */
   for(let t=0;t<g.lotto;t++){const won=Math.random()*100<LOTTO_PCT;lines.push({l:won?'Lottery ticket: JACKPOT!':'Lottery ticket: no luck',cost:LOTTO,m:won?JACKPOT/LOTTO:0,inc:won?JACKPOT:0})}
   const extra=m.cash?m.cash(g):0;
@@ -914,7 +916,7 @@ function render(){setTimeout(maybeTour,400);
       act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyNext">${readyLabel(f)}</button></div><p class="note">${n} of ${S.farms.length} farms ready.</p>`;
     }
     $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.reduce((a,i)=>{const r=a.find(z=>z.l===i.l);if(r){r.v+=i.v;r.n++}else a.push({...i,n:1});return a},[]).map(i=>`<tr><td>${i.l}${i.n>1?` (${i.n} fields)`:""}</td><td>${i.v<0?"+"+money(-i.v):money(i.v)}</td></tr>`).join("")||"<tr><td>Nothing planted yet</td><td>$0</td></tr>"}<tr class="tot"><td>Total spent</td><td>${money(p.it.filter(i=>i.v>0).reduce((a,i)=>a+i.v,0))}</td></tr></table>`
-      +(()=>{const kinds=new Set([...f.fields.map(x=>x.use).filter(Boolean),...(f.hens?["hens"]:[])]).size,vp=Math.min(MAXVARIETY,Math.max(0,kinds-1)*VARIETY);const c={};f.fields.forEach(x=>{if(x.use)c[x.use]=(c[x.use]||0)+1});const too=Object.keys(c).filter(k=>c[k]>SAME);return (too.length?`<p class="warn" style="margin-top:10px">${too.map(k=>`${c[k]} fields of ${P[k].n}`).join(', ')}: more than ${SAME} of one kind loses ${SAMEPCT}% of that harvest.</p>`:'')+`<p class="note" style="margin-top:10px">Variety bonus: <b>+${vp}%</b> for ${kinds} kind${kinds===1?"":"s"}${vp<MAXVARIETY?` · +${VARIETY}% per new kind, max ${MAXVARIETY}%`:""}</p>`})()
+      +(()=>{const kinds=new Set([...f.fields.map(x=>x.use).filter(Boolean),...(f.hens?["hens"]:[])]).size,vp=Math.min(MAXVARIETY,Math.max(0,kinds-1)*VARIETY);const c={};f.fields.forEach(x=>{if(x.use)c[x.use]=(c[x.use]||0)+1});const too=Object.keys(c).filter(k=>c[k]>SAME);return (too.length?`<p class="warn" style="margin-top:10px">${too.map(k=>`${c[k]} fields of ${P[k].n}: −${samePct(c[k])}%`).join(', ')}. Past ${SAME} of one kind, every ${SAMESTEP} more loses another ${SAMEPCT}% of that harvest.</p>`:'')+`<p class="note" style="margin-top:10px">Variety bonus: <b>+${vp}%</b> for ${kinds} kind${kinds===1?"":"s"}${vp<MAXVARIETY?` · +${VARIETY}% per new kind, max ${MAXVARIETY}%`:""}</p>`})()
       +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
       +(ed&&f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')+act;
   }
