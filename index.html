@@ -276,7 +276,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <table class="price" id="prices"></table>
       <h3 style="margin-top:16px">New tools</h3>
       <ul>
-        <li><b>Wells</b> ($1,000) are needed for irrigated crops, one per irrigated field. You keep them forever.</li>
+        <li><b>Wells</b> ($1,000) are needed for irrigated crops, one per irrigated field. You keep them forever. Wells, milk silos and grain bins are bought for you when your plan needs them, and you can buy extra any year with the + buttons in your farmyard.</li>
         <li><b>Milk silos</b> ($5,000 each, keep forever): each one holds 10 dairy cows. Dairy pays more on average, but the milk price swings from −2 to +3 on the multiplier every year.</li>
         <li><b>Variety</b>: every different crop or animal you raise adds 4% to what your farm grows, up to +20% for 6 kinds.</li>
         <li><b>Crop rotation</b>: plant a different crop on a field than last year for +5%, or +10% after soybeans or alfalfa (they feed the soil).</li>
@@ -469,13 +469,14 @@ function plan(f){
   if(f.borrow)it.push({l:f.borrow>0?'Bank loan (cash in)':'Loan repayment',v:-f.borrow});
   if(rented)it.push({l:`Rent ×${rented}`,v:rent});
   if(bought)it.push({l:`Buy land ×${bought}`,v:buyCost});
-  const nw=Math.max(0,irr-f.wells);
+  /* xw/xs/xb: how many the player chose to buy this year; never fewer than the plan needs */
+  const nw=Math.max(f.xw||0,irr-f.wells);
   if(nw)it.push({l:`New wells ×${nw}`,v:nw*WELL});
   /* f.barn counts milk silos (old saves stored true for one); each silo holds SILO dairy cows */
-  const nb=Math.max(0,Math.ceil(dairy/SILO)-(+f.barn||0));
+  const nb=Math.max(f.xs||0,Math.ceil(dairy/SILO)-(+f.barn||0));
   if(nb)it.push({l:`New milk silo${nb>1?'s':''} ×${nb}`,v:nb*BARN});
   if(ins)it.push({l:`Crop insurance ×${ins}`,v:ins*INS});
-  const binF=f.fields.filter(x=>x.bin&&x.use&&!isAni(x.use)).length,nbin=Math.max(0,binF-(f.bins||0));
+  const binF=f.fields.filter(x=>x.bin&&x.use&&!isAni(x.use)).length,nbin=Math.max(f.xb||0,binF-(f.bins||0));
   if(nbin)it.push({l:`New grain bin${nbin>1?'s':''} ×${nbin}`,v:nbin*BIN});
   if(crops){const h=haulTo(f.spot),mi=h?h.mi:NOSPOT_MI;it.push({l:h?`Hauling to ${h.town}: ${mi} mi × ${crops} field${crops>1?'s':''}`:`Hauling (no farm spot picked): ${mi} mi × ${crops}`,v:byAc(mi*HAUL,cropAc)})}
   return{it,total:it.reduce((a,b)=>a+b.v,0),nw,nb,nbin};
@@ -484,7 +485,7 @@ function plan(f){
 const planSummary=g=>{const c={};g.fields.forEach(x=>{if(x.use)c[x.use]=(c[x.use]||0)+(isAni(x.use)?x.n:1)});return [...Object.entries(c).map(([k,n])=>`${P[k].n} ×${n}${isAni(k)?' head':''}`),g.hens?`yard hogs ×${g.hens}`:'',g.fields.some(x=>x.buy)?`bought ${g.fields.filter(x=>x.buy).length} field(s)`:'',g.fields.some(x=>x.bin)?`stored ${g.fields.filter(x=>x.bin).length} in bins`:'',g.fields.some(x=>x.ins)?`insured ${g.fields.filter(x=>x.ins).length}`:'',g.borrow>0?`borrowed ${money(g.borrow)}`:g.borrow<0?`repaid ${money(-g.borrow)}`:'',g.lotto?`${g.lotto} lottery ticket(s)`:''].filter(Boolean).join(', ')||'nothing planted'};
 /* returns the farm's new money state after a harvest */
 function harvestFarm(f,w,mi,year){
-  const m=MK[mi];let g={fields:f.fields,hens:f.hens,lotto:f.lotto||0,debt:f.debt||0,borrow:f.borrow||0,wells:f.wells,barn:f.barn,spot:f.spot},note='';
+  const m=MK[mi];let g={fields:f.fields,hens:f.hens,lotto:f.lotto||0,debt:f.debt||0,borrow:f.borrow||0,xw:f.xw||0,xs:f.xs||0,xb:f.xb||0,wells:f.wells,barn:f.barn,spot:f.spot},note='';
   let p=plan(g);
   if(p.total>f.cash&&p.total>0){note='This plan cost more than the farm had, so nothing was planted.';g={fields:[],hens:0,debt:f.debt||0,borrow:Math.max(0,f.borrow||0),wells:f.wells,barn:f.barn,spot:f.spot};p=plan(g)}
   const mult=k=>{let v=WX[w].m[K.indexOf(k)]+((m.mult&&m.mult[k])||0);if(m.mult&&m.mult[k]&&P[k].t!=='herd')v=Math.max(0,v);return v};
@@ -514,7 +515,7 @@ function harvestFarm(f,w,mi,year){
   const extra=m.cash?m.cash(g):0;
   const income=lines.reduce((a,b)=>a+b.inc,0)+extra;
   const after=f.cash-p.total+income;
-  return{cash:after,lotto:0,borrow:0,debt:(f.debt||0)+g.borrow,stored,bins:(f.bins||0)+p.nbin,land:[...toArr(f.land),...g.fields.flatMap((x,i)=>x.buy?[plotOf(x,i)]:[])],wells:f.wells+p.nw,barn:(+f.barn||0)+p.nb,
+  return{cash:after,lotto:0,borrow:0,xw:0,xs:0,xb:0,debt:(f.debt||0)+g.borrow,stored,bins:(f.bins||0)+p.nbin,land:[...toArr(f.land),...g.fields.flatMap((x,i)=>x.buy?[plotOf(x,i)]:[])],wells:f.wells+p.nw,barn:(+f.barn||0)+p.nb,
     hist:[...f.hist.filter(h=>h.year!==year),{year,cash:after,spent:p.total,income,wx:WX[w].t,mk:m.t,plan:planSummary(g)}],
     res:{lines,extra,spent:p.total,income,before:f.cash,after,other:p.it.filter(i=>!i.k),note},
     last:{fields:clone(f.fields),hens:f.hens}};
@@ -575,7 +576,7 @@ function stopOnline(){if(gameRef){gameRef.off();gameRef=null}}
 function fromSnap(code,me,v){
   const m=v.meta;
   const farms=Object.entries(v.farms||{}).filter(([,x])=>x.plan&&x.state).map(([id,x])=>{const p=x.plan,s=x.state;
-    return{id,name:p.name||'Farm',fields:normFields(p.fields),hens:p.hens||0,lotto:p.lotto||0,borrow:p.borrow||0,ready:!!p.ready,spot:p.spot??null,cash:s.cash??LOAN,land:toArr(s.land),stored:toArr(s.stored),bins:s.bins||0,debt:s.debt||0,wells:s.wells||0,barn:+s.barn||0,
+    return{id,name:p.name||'Farm',fields:normFields(p.fields),hens:p.hens||0,lotto:p.lotto||0,borrow:p.borrow||0,xw:p.xw||0,xs:p.xs||0,xb:p.xb||0,ready:!!p.ready,spot:p.spot??null,cash:s.cash??LOAN,land:toArr(s.land),stored:toArr(s.stored),bins:s.bins||0,debt:s.debt||0,wells:s.wells||0,barn:+s.barn||0,
       hist:toArr(s.hist),res:s.res?{...s.res,lines:toArr(s.res.lines),other:toArr(s.res.other),extra:s.res.extra||0,note:s.res.note||''}:null,
       last:s.last?{fields:normFields(s.last.fields),hens:s.last.hens||0}:null,joined:s.joined||0}})
     .sort((a,b)=>a.joined-b.joined||a.name.localeCompare(b.name));
@@ -640,7 +641,7 @@ async function joinGame(code,name){
 function setReady(v){db.ref(gpath('farms',S.me,'plan','ready')).set(!!v).catch(fbErr)}
 function pushPlan(f){
   if(!isOnline()||f.id!==S.me)return;
-  db.ref(gpath('farms',f.id,'plan')).set({name:f.name,fields:f.fields,hens:f.hens,lotto:f.lotto||0,borrow:f.borrow||0,ready:!!f.ready,spot:f.spot??null}).catch(fbErr);
+  db.ref(gpath('farms',f.id,'plan')).set({name:f.name,fields:f.fields,hens:f.hens,lotto:f.lotto||0,borrow:f.borrow||0,xw:f.xw||0,xs:f.xs||0,xb:f.xb||0,ready:!!f.ready,spot:f.spot??null}).catch(fbErr);
 }
 
 /* ---------- actions ---------- */
@@ -863,9 +864,10 @@ function render(){setTimeout(maybeTour,400);
     $('map').innerHTML=county(lay,(+f.barn||0)+(p.nb||0))+f.fields.map((x,i)=>{const pl=lay.plots[plotOf(x,i)];if(!pl)return'';const nm=x.use?P[x.use].n+(isAni(x.use)?` ×${x.n}`:''):'Fallow';
       return `<button class="field${U.sel.includes(i)&&ed?' sel':''}" data-f="${i}" ${at(pl)} aria-label="Field ${i+1}: ${nm}, ${plotTags(pl).join(', ')}">${tile(x,i,pl.w*40,pl.h*40)}${x.own?'':x.buy?'<span class="tag rent">Buying</span>':'<span class="tag rent">Rented</span>'}${badges(pl,x.ins,x.use)}<span class="cap"><b>${nm}</b><span>${pl.acres} ac</span></span></button>`}).join('')
       +(ed?lay.plots.map((pl,j)=>taken.has(j)?'':`<button class="free" data-rent="${j}" ${at(pl)} aria-label="Rent this field for ${money(byAc(RENT,acOf(pl)))}: ${plotTags(pl).join(', ')}"><span>${money(byAc(RENT,acOf(pl)))}<small>${pl.acres} ac</small></span>${badges(pl)}</button>`).join(''):'')+riverSvg(lay);
-    $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk silos: ${+f.barn||0}${p.nb?` + ${p.nb} new`:''}<br><small>Each holds ${SILO} dairy cows (${money(BARN)})</small></span></div>`
-      +`<div class="chip"><span class="ico">🌾</span><span>Grain bins: ${f.bins||0}${p.nbin?` + ${p.nbin} new`:""}<br><small>${toArr(f.stored).length?"Stored: "+toArr(f.stored).map(s=>`${P[s.k].n} ${money(s.v)}`).join(", ")+" (sells at harvest)":`Each holds one field of crops (${money(BIN)})`}</small></span></div>`
-      +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field</small></span></div>`
+    const buyStep=(id,l)=>ed?`<span class="step"><button id="${id}M" aria-label="Buy one fewer ${l}">−</button><button id="${id}P" aria-label="Buy one more ${l}">+</button></span>`:'';
+    $('yard').innerHTML=`<div class="chip">${barnIco}<span>Milk silos: ${+f.barn||0}${p.nb?` + ${p.nb} new`:''}<br><small>Each holds ${SILO} dairy cows (${money(BARN)})</small></span>${buyStep('silo','milk silo')}</div>`
+      +`<div class="chip"><span class="ico">🌾</span><span>Grain bins: ${f.bins||0}${p.nbin?` + ${p.nbin} new`:""}<br><small>${toArr(f.stored).length?"Stored: "+toArr(f.stored).map(s=>`${P[s.k].n} ${money(s.v)}`).join(", ")+" (sells at harvest)":`Each holds one field of crops (${money(BIN)})`}</small></span>${buyStep('bin','grain bin')}</div>`
+      +`<div class="chip">${wellIco}<span>Wells: ${f.wells}${p.nw?` + ${p.nw} new`:''}<br><small>One per irrigated field (${money(WELL)})</small></span>${buyStep('well','well')}</div>`
       +`<div class="chip">${henIco}<span>Hogs (no field)<br><small>${money(P.hens.c)} a hog</small></span>${ed?`<span class="step"><button id="henM" aria-label="Fewer hogs">−</button><output>${f.hens}</output><button id="henP" aria-label="More hogs">+</button></span>`:`<b>${f.hens}</b>`}</div>`
       +`<div class="chip"><span class="ico">🎟️</span><span>Lottery tickets<br><small>${money(LOTTO)} · ${LOTTO_PCT}% chance at ${money(JACKPOT)}</small></span>${ed?`<span class="step"><button id="lotM" aria-label="Fewer lottery tickets">−</button><output>${f.lotto||0}</output><button id="lotP" aria-label="More lottery tickets">+</button></span>`:`<b>${f.lotto||0}</b>`}</div>`
       +`<div class="chip"><span class="ico">🏦</span><span>Bank loan: ${money((f.debt||0)+(f.borrow||0))} owed<br><small>${money(LOANSTEP)} at a time, up to ${money(MAXDEBT)} · ${RATE}% a year</small></span>${ed?`<span class="step"><button id="loanM" aria-label="Repay ${money(LOANSTEP)}">−</button><button id="loanP" aria-label="Borrow ${money(LOANSTEP)}">+</button></span>`:''}</div>`;
@@ -1204,6 +1206,12 @@ document.addEventListener('click',e=>{
     case 'henM':tryChange(f,()=>{if(f.hens>0)f.hens--});break;
     case 'loanP':if((f.debt||0)+(f.borrow||0)+LOANSTEP<=MAXDEBT)tryChange(f,()=>{f.borrow=(f.borrow||0)+LOANSTEP});else toast(`The bank lends up to ${money(MAXDEBT)}.`);break;
     case 'loanM':if((f.debt||0)+(f.borrow||0)>=LOANSTEP){if(!tryChange(f,()=>{f.borrow=(f.borrow||0)-LOANSTEP}))0}else toast('You owe the bank less than that.');break;
+    case 'wellP':tryChange(f,()=>{f.xw=plan(f).nw+1});break;
+    case 'wellM':{const n=plan(f).nw;if(n)tryChange(f,()=>{f.xw=n-1});break}
+    case 'siloP':tryChange(f,()=>{f.xs=plan(f).nb+1});break;
+    case 'siloM':{const n=plan(f).nb;if(n)tryChange(f,()=>{f.xs=n-1});break}
+    case 'binP':tryChange(f,()=>{f.xb=plan(f).nbin+1});break;
+    case 'binM':{const n=plan(f).nbin;if(n)tryChange(f,()=>{f.xb=n-1});break}
     case 'lotP':tryChange(f,()=>{f.lotto=(f.lotto||0)+1});break;
     case 'lotM':if(f.lotto)tryChange(f,()=>{f.lotto--});break;
     case 'henP':if(f.hens<MAXH)tryChange(f,()=>{f.hens++});else toast(`The yard pen holds ${MAXH} hogs. For more, rent a field and pick Hogs.`);break;
