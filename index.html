@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebaseio.com https://www.google.com; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com; frame-src https://*.firebaseio.com https://that-farm-game.firebaseapp.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>if(top!==self)top.location=location.href/* refuse to run inside another site's frame */</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#2f5a2a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -294,9 +296,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 </details>
 <div id="modal"></div>
 <script src="firebase-config.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" integrity="sha384-1/m+A1jVWbD3yiK3/vtFvm1+LjK1WLpSoDY+Kaxppwn/yP9BVSgdHTNQVOjrzUO5" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js" integrity="sha384-E3vxFxXu8FhW5kvqdQJ5Yf8ugrV7iCJP8jgnItRH2Rk8Q08cJzJGTi/oMC3FEp3j" crossorigin="anonymous"></script>
 <script>
 new ResizeObserver(([e])=>document.documentElement.style.setProperty('--top',e.target.offsetHeight+'px')).observe(document.querySelector('.top')); // map height fits under the header
 {
@@ -440,7 +443,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const deck=n=>shuffle([...Array(n).keys()]);
 const toArr=x=>x?(Array.isArray(x)?x.filter(v=>v!=null):Object.keys(x).sort((a,b)=>a-b).map(k=>x[k])):[];
 const emptyFields=()=>[0,1,2,3].map(p=>({own:true,use:null,n:0,ins:false,p}));
-const normFields=x=>toArr(x).map(f=>({own:!!f.own,buy:!!f.buy,bin:!!f.bin,use:f.use||null,n:f.n||0,ins:!!f.ins,p:Number.isInteger(f.p)?f.p:null}));
+const normFields=x=>toArr(x).map(f=>({own:!!f.own,buy:!!f.buy,bin:!!f.bin,use:Object.hasOwn(P,f.use)?f.use:null,n:f.n||0,ins:!!f.ins,p:Number.isInteger(f.p)?f.p:null}));
 /* land you bought (f.land: plot ids) comes back as owned every year; LAND buys 240 acres once instead of renting */
 /* next year starts with this year's fields: rented land stays rented, bought land is owned, crops and herds stay planted */
 /* money borrowed this year shows as cash in, not as negative spending */
@@ -568,7 +571,9 @@ let db=null,authP=null,gameRef=null,connected=true;
 if(fbReady){
   /* ?testplayer opens a separate login that lasts only for this tab, so one computer can test as two players */
   const tp=new URLSearchParams(location.search).has('testplayer');
-  const app=firebase.initializeApp(FBC,tp?'testplayer':'[DEFAULT]');db=app.database();
+  const app=firebase.initializeApp(FBC,tp?'testplayer':'[DEFAULT]');
+  /* App Check: once FBC.appCheckKey holds a reCAPTCHA v3 site key, only this site can use the database */
+  if(FBC.appCheckKey)app.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(FBC.appCheckKey),true);db=app.database();
   const auth=app.auth();
   if(tp)auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
   authP=new Promise((res,rej)=>{const off=auth.onAuthStateChanged(u=>{if(u){off();res(u.uid)}else auth.signInAnonymously().catch(rej)})});
@@ -915,7 +920,7 @@ function render(){setTimeout(maybeTour,400);
       const n=S.farms.filter(z=>z.ready).length;
       act=`<div class="row"><button class="big${f.ready?' done':''}" id="readyNext">${readyLabel(f)}</button></div><p class="note">${n} of ${S.farms.length} farms ready.</p>`;
     }
-    $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.reduce((a,i)=>{const r=a.find(z=>z.l===i.l);if(r){r.v+=i.v;r.n++}else a.push({...i,n:1});return a},[]).map(i=>`<tr><td>${i.l}${i.n>1?` (${i.n} fields)`:""}</td><td>${i.v<0?"+"+money(-i.v):money(i.v)}</td></tr>`).join("")||"<tr><td>Nothing planted yet</td><td>$0</td></tr>"}<tr class="tot"><td>Total spent</td><td>${money(p.it.filter(i=>i.v>0).reduce((a,i)=>a+i.v,0))}</td></tr></table>`
+    $('ledger').innerHTML=`<h3>${esc(f.name)}: this year's spending</h3><table class="ledger">${p.it.reduce((a,i)=>{const r=a.find(z=>z.l===i.l);if(r){r.v+=i.v;r.n++}else a.push({...i,n:1});return a},[]).map(i=>`<tr><td>${esc(i.l)}${i.n>1?` (${i.n} fields)`:""}</td><td>${i.v<0?"+"+money(-i.v):money(i.v)}</td></tr>`).join("")||"<tr><td>Nothing planted yet</td><td>$0</td></tr>"}<tr class="tot"><td>Total spent</td><td>${money(p.it.filter(i=>i.v>0).reduce((a,i)=>a+i.v,0))}</td></tr></table>`
       +(()=>{const kinds=new Set([...f.fields.map(x=>x.use).filter(Boolean),...(f.hens?["hens"]:[])]).size,vp=Math.min(MAXVARIETY,Math.max(0,kinds-1)*VARIETY);const c={};f.fields.forEach(x=>{if(x.use)c[x.use]=(c[x.use]||0)+1});const too=Object.keys(c).filter(k=>c[k]>SAME);return (too.length?`<p class="warn" style="margin-top:10px">${too.map(k=>`${c[k]} fields of ${P[k].n}: −${samePct(c[k])}%`).join(', ')}. Past ${SAME} of one kind, every ${SAMESTEP} more loses another ${SAMEPCT}% of that harvest.</p>`:'')+`<p class="note" style="margin-top:10px">Variety bonus: <b>+${vp}%</b> for ${kinds} kind${kinds===1?"":"s"}${vp<MAXVARIETY?` · +${VARIETY}% per new kind, max ${MAXVARIETY}%`:""}</p>`})()
       +`<p class="lbl" style="margin-top:12px">Cash left after planting</p><div class="left${left<0?' neg':''}">${money(left)}</div>`
       +(ed&&f.last?`<div class="row"><button class="ghost" id="replantBtn">Replant last year's plan</button></div>`:'')+act;
@@ -1101,11 +1106,11 @@ function renderStage(){
 function resultsTable(f,show,m){
   const r=f.res;if(!r)return `<p class="note">${esc(f.name)} joined after this harvest.</p>`;
   return `<div class="scroll"><table class="rt"><tr><th>Item</th><th>Cost</th><th>Multiplier</th><th>Income</th></tr>
-    ${r.lines.map(l=>`<tr><td>${l.l}</td><td>${money(l.cost)}</td><td>×${l.m}${l.pct?` ${l.pct>0?'+':'−'}${Math.abs(l.pct)}%`:''}</td><td>${!show?"?":l.st?`In bin (${money(l.st)})`:money(l.inc)}</td></tr>`).join("")}
-    ${r.other.map(o=>`<tr><td>${o.l}</td><td>${o.v<0?"":money(o.v)}</td><td></td><td>${o.v<0?"+"+money(-o.v):""}</td></tr>`).join("")}
+    ${r.lines.map(l=>`<tr><td>${esc(l.l)}</td><td>${money(l.cost)}</td><td>×${l.m}${l.pct?` ${l.pct>0?'+':'−'}${Math.abs(l.pct)}%`:''}</td><td>${!show?"?":l.st?`In bin (${money(l.st)})`:money(l.inc)}</td></tr>`).join("")}
+    ${r.other.map(o=>`<tr><td>${esc(o.l)}</td><td>${o.v<0?"":money(o.v)}</td><td></td><td>${o.v<0?"+"+money(-o.v):""}</td></tr>`).join("")}
     ${r.extra?`<tr><td>${m.t}</td><td></td><td></td><td>${show?money(r.extra):'?'}</td></tr>`:''}
     <tr class="tot"><td>Totals</td><td>${money(r.spent+loanIn(r))}</td><td></td><td>${show?money(r.income):"?"}</td></tr></table></div>
-    ${r.note?`<p class="warn">${r.note}</p>`:''}`;
+    ${r.note?`<p class="warn">${esc(r.note)}</p>`:''}`;
 }
 function farmResult(f,key){
   const m=MK[S.market],r=f.res,show=!S.math||U.rev[key];
