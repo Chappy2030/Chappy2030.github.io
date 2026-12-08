@@ -16,8 +16,8 @@
           "deadline": { ".validate": "newData.isNumber()" },
           "math": { ".validate": "newData.isBoolean()" },
           "title": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "wDeck": { "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isNumber()" } },
-          "mDeck": { "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isNumber()" } },
+          "wDeck": { "$i": { ".validate": "$i.matches(/^[0-9]{1,3}$/) && newData.isNumber()" } },
+          "mDeck": { "$i": { ".validate": "$i.matches(/^[0-9]{1,3}$/) && newData.isNumber()" } },
           "$other": { ".validate": false }
         },
         "farms": {
