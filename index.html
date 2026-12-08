@@ -249,7 +249,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
         <li>A game runs <b>10 years</b>. The host can end it early or add 3 more years at a time.</li>
         <li>You own <b>4 fields</b>. Rent more each year (<b>$1,000 for 240 acres</b>): tap an empty field on your map.</li>
         <li>Every town has its own farm map. <b>Prices are for 240 acres</b>: seed, crop, rent and hauling all scale with field size, so a 480-acre field costs and earns double. Crops <b>by the river earn 10% more</b> and need no well. Fields <b>far from the house earn 5% less</b>.</li>
-        <li>One crop per field. Or fill it with animals: <b>animals are bought by the field</b>, always stocked full. A 240-acre field holds 5 cattle ($5,000) or 10 hogs ($10,000); a 480-acre field holds twice as many and costs twice as much. A few hogs in the farmyard are still bought one at a time.</li>
+        <li>One crop per field. Or make it a pasture: <b>5 cattle per 240 acres</b> (a 480-acre pasture holds 10), no crops. Want more than 10 hogs? Put <b>hogs on a field</b>: 10 per 240 acres.</li>
         <li>Hogs don't need a field.</li>
         <li>Before you start, pick a <b>town in Nebraska</b> for your farm and lock it in. One farm per town, and it can't change later. Crops are hauled to the nearest sale town for <b>$10 a mile</b> per crop field each year. There are 30 towns in 7 groups, each with its own bonus: ranch country (cattle +1), irrigated valley (sugar beets, corn, alfalfa +1), dryland farms (wheat, oats, sorghum, soybeans +1), Panhandle beets (sugar beets +2, alfalfa +1), High Plains wheat (wheat and sorghum +2), hog country (hogs +2) and the dairy belt (dairy +2). <b>Farms pick towns one at a time in a random order.</b></li>
         <li>From Year 2, living costs take <b>$5,000</b> at the start of each year.</li>
@@ -445,7 +445,7 @@ const normFields=x=>toArr(x).map(f=>({own:!!f.own,buy:!!f.buy,bin:!!f.bin,use:f.
 /* next year starts with this year's fields: rented land stays rented, bought land is owned, crops and herds stay planted */
 /* money borrowed this year shows as cash in, not as negative spending */
 const loanIn=r=>toArr(r.other).filter(o=>o.v<0).reduce((a,o)=>a-o.v,0);
-const carryFields=f=>f.fields.map(x=>({...x,n:x.use&&isAni(x.use)?herdCap(f,x):x.n,own:x.own||!!x.buy,buy:false,bin:false}));
+const carryFields=f=>f.fields.map(x=>({...x,own:x.own||!!x.buy,buy:false,bin:false}));
 const startFields=f=>[...emptyFields(),...toArr(f.land).map(p=>({own:true,use:null,n:0,ins:false,p}))];
 /* grain still in bins at the end is sold at what it was worth */
 const binValue=f=>toArr(f.stored).reduce((a,s)=>a+s.v,0);
@@ -535,9 +535,7 @@ const U={pend:{},active:0,sel:[],modal:'landing',err:'',busy:false,setupN:1,name
 const selF=f=>U.sel.map(i=>f.fields[i]).filter(Boolean);
 /* a 240-acre pasture holds HERD head; bigger pastures hold more (480 acres = 10), smaller ones fewer */
 const herdCap=(f,x)=>Math.max(1,Math.round((x.use==='hens'?MAXH:HERD)*acOf(farmLayout(f.spot).plots[Number.isInteger(x.p)?x.p:f.fields.indexOf(x)])));
-/* animals are bought by the field: an animal field is always stocked full for its acres */
-const plantK=(f,x,k)=>{x.use=k;x.n=isAni(k)?herdCap(f,x):0;if(isAni(k))x.ins=false};
-const aniSub=k=>`${money(P[k].c*(k==='hens'?MAXH:HERD))} a field`;
+const plantK=(f,x,k)=>{x.use=k;x.n=isAni(k)?Math.max(1,Math.min(x.n||1,herdCap(f,x))):0;if(isAni(k))x.ins=false};
 const isOnline=()=>S&&S.mode==='online';
 const Y=()=>(S&&S.years)||BASEYEARS;
 /* a host who also plays switches between the leaderboard and their own farm (U.hostFarm) */
@@ -554,7 +552,7 @@ function newLocal(names,math){
 function sample(){
   const s=newLocal(['Cedar Creek Farm'],false);s.sample=true;
   const f=s.farms[0];
-  f.fields[0].use='wheat';f.fields[1].use='sun';f.fields[1].ins=true;f.fields[2].use='beef';f.fields[2].n=herdCap(f,f.fields[2]);
+  f.fields[0].use='wheat';f.fields[1].use='sun';f.fields[1].ins=true;f.fields[2].use='beef';f.fields[2].n=3;
   f.fields.push({own:false,use:'hay',n:0,ins:false,p:4});f.hens=2;f.spot=11;U.sel=[];
   return s;
 }
@@ -885,8 +883,8 @@ function render(){setTimeout(maybeTour,400);
     const xs=selF(f),x=xs[0],one=xs.length===1;
     const groups=o=>`<p class="grp">Prices are for 240 acres. Bigger fields cost and earn more.</p><p class="grp">Dryland crops</p><div class="opts">${['wheat','barley','sun','canola'].map(o).join('')}</div>`
       +`<p class="grp">Irrigated crops (need a well, ${money(WELL)} once; river fields need none)</p><div class="opts">${['potato','corn','hay'].map(o).join('')}</div>`
-      +`<p class="grp">Animals (a 240-acre field holds ${HERD} cattle or ${MAXH} hogs)</p><div class="opts">${['beef','dairy','hens'].map(o).join('')}</div>`;
-    const optB=(k,on)=>{const q=P[k];const sub=isAni(k)?aniSub(k):money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${on}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
+      +`<p class="grp">Animals (per 240 acres: ${HERD} cattle or ${MAXH} hogs)</p><div class="opts">${['beef','dairy','hens'].map(o).join('')}</div>`;
+    const optB=(k,on)=>{const q=P[k];const sub=isAni(k)?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${on}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
     $('map').classList.toggle('painting',!!(ed&&U.brush&&!x));
     /* while planting, the mouse pointer carries a dot in the crop's colour */
     if(U.brush){const c={wheat:'#e0a526',barley:'#d8c27a',sun:'#b34a1f',canola:'#5f9a35',potato:'#9c2047',corn:'#2c6a2b',hay:'#8a5bc4',beef:'#7a4122',dairy:'#f4f1ea'}[U.brush]||'#e0a526';
@@ -896,12 +894,12 @@ function render(){setTimeout(maybeTour,400);
       :`<h2>Pick a crop</h2><p class="note">Pick a crop, then tap fields on the map to plant it, even land you don't own yet (it gets rented; the price is on each field). Or tap fields first to select them, then pick a crop.</p>`)+groups(k=>optB(k,U.brush===k));
     else if(ed&&x){const crops=xs.filter(z=>z.use&&!isAni(z.use)),herds=xs.filter(z=>z.use&&isAni(z.use)),rented=xs.filter(z=>!z.own).length;
       const same=xs.every(z=>z.use===x.use),ns=new Set(herds.map(z=>z.n));
-      const opt=k=>{const q=P[k];const sub=isAni(k)?aniSub(k):money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${xs.every(z=>z.use===k)}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
+      const opt=k=>{const q=P[k];const sub=isAni(k)?`${money(q.c)} a head`:money(q.c)+(q.t==='wet'?' + well':'');return `<button class="opt" data-use="${k}" aria-pressed="${xs.every(z=>z.use===k)}"><b>${q.n}${bonus(k,f.spot)?' <span class="plus">+1</span>':''}</b><span>${sub}</span></button>`};
       const pl=farmLayout(f.spot).plots[plotOf(x,U.sel[0])],acres=xs.reduce((a,z,j)=>a+(farmLayout(f.spot).plots[plotOf(z,U.sel[j])]?.acres||0),0);
       $('editor').innerHTML=(one?`<p class="lbl">Field ${U.sel[0]+1} · ${x.own?'owned':x.buy?'buying for '+money(byAc(LAND,acOf(pl))):'rented for '+money(byAc(RENT,acOf(pl)))}</p>`:`<p class="lbl">${xs.length} fields · ${acres.toLocaleString('en-US')} acres</p>`)
         +`<h2>${same?(x.use?P[x.use].n:'Fallow'):'Mixed'}</h2>${one&&pl?`<p class="note">${plotTags(pl).join(' · ')}</p>`:''}<div class="row"><button class="lnk" id="selNone">Clear selection</button></div>`
         +groups(opt)
-        +(herds.length?`<p class="note">${herds.length>1?'These fields hold':'This field holds'} ${herds.map(z=>z.n).reduce((a,b)=>a+b,0)} ${herds.every(z=>z.use==='hens')?'hogs':'head'}: animal fields are always stocked full.</p>`:'')
+        +(herds.length?`<div class="row">${herds.every(z=>z.use==='hens')?'Hogs':'Head of cattle'}${herds.length>1?' per field':` (max ${herdCap(f,herds[0])})`} <span class="step"><button id="herdM" aria-label="Fewer">−</button><output>${ns.size===1?herds[0].n:'–'}</output><button id="herdP" aria-label="More">+</button></span></div>`:'')
         +(crops.length?`<label class="check"><input type="checkbox" id="insBox" ${crops.every(z=>z.ins)?'checked':''}> Insure ${crops.length>1?`these ${crops.length} crop fields`:'this field'} (${money(INS)} each): never below ×1</label>`:'')
         +(crops.length?`<label class="check"><input type="checkbox" id="binBox" ${crops.every(z=>z.bin)?'checked':''}> Store in a grain bin: sell next year, +${BIN_PREMIUM}% (bin ${money(BIN)})</label>`:'')
         +`<div class="row">${xs.some(z=>z.use)?'<button class="ghost" id="clearBtn">Leave fallow</button>':''}${rented?`<button class="lnk" id="dropBtn">Give back ${rented>1?`${rented} rented fields`:'this rented field'}</button>`:''}</div>`
@@ -924,7 +922,7 @@ function render(){setTimeout(maybeTour,400);
   }
   const m=MK[S.market];
   $('news').innerHTML=(S.phase==='plan'?`<p class="lbl">Wild card for Year ${S.year}</p><h2>?</h2><p>Revealed at harvest. It could help you or hurt you.</p>`:`<p class="lbl">Wild card for Year ${S.year}</p><h2>${m.t}</h2><p>${m.d}</p><p class="fx">${m.fx}</p>`)+`${S.year>1?`<p class="note">Living costs of ${money(LIVING)} were paid this spring.</p>`:''}`;
-  $('prices').innerHTML=[['Dryland crops (per 240 acres)',['wheat','barley','sun','canola']],['Irrigated crops (per 240 acres)',['potato','corn','hay']],['Animals (per 240-acre field)',['beef','dairy','hens']]].map(([h,ks])=>`<tr><th colspan="2">${h}</th></tr>`+ks.map(k=>`<tr><td>${P[k].n}${isAni(k)?` (${k==='hens'?MAXH:HERD} head)`:''}</td><td>${money(isAni(k)?P[k].c*(k==='hens'?MAXH:HERD):P[k].c)}</td></tr>`).join('')).join('')
+  $('prices').innerHTML=[['Dryland crops (per 240 acres)',['wheat','barley','sun','canola']],['Irrigated crops (per 240 acres)',['potato','corn','hay']],['Animals',['beef','dairy','hens']]].map(([h,ks])=>`<tr><th colspan="2">${h}</th></tr>`+ks.map(k=>`<tr><td>${P[k].n}${k==='hens'?' (flock)':P[k].t==='herd'?' (head)':''}</td><td>${money(P[k].c)}</td></tr>`).join('')).join('')
     +`<tr><th colspan="2">Farm costs</th></tr><tr><td>Rent a 240-acre field (per year)</td><td>${money(RENT)}</td></tr><tr><td>Buy a 240-acre field (once, sold back at the end)</td><td>${money(LAND)}</td></tr><tr><td>Well (keep forever)</td><td>${money(WELL)}</td></tr><tr><td>Milk silo (holds 10 dairy cows)</td><td>${money(BARN)}</td></tr><tr><td>Crop insurance (per field)</td><td>${money(INS)}</td></tr><tr><td>Grain bin (keep forever, holds one field)</td><td>${money(BIN)}</td></tr><tr><td>Bank loan interest (per year)</td><td>${RATE}%</td></tr><tr><td>Living costs from Year 2</td><td>${money(LIVING)}</td></tr>`;
   renderModal();
   if(keep){const e=$(keep.id);if(e){e.value=keep.v;e.focus();try{e.setSelectionRange(keep.s,keep.s)}catch(_){}}}
@@ -1194,8 +1192,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){U.active=+t.dataset.tab;U.sel=[];render();return}
   /* tapping fields on the map toggles them in the selection; tapping empty land rents it and selects it */
   if(t.dataset.f){if(!canEdit(f))return;const i=+t.dataset.f;if(U.brush&&!U.sel.length){const k=U.brush,x=f.fields[i];
-    /* tapping a field that already has this animal changes nothing: animal fields are always full */
-    if(x.use===k&&isAni(k))return;
+    /* tapping an animal field that already has this animal adds one more head, up to what the field holds */
+    if(x.use===k&&isAni(k)){const cap=herdCap(f,x);if(x.n<cap)tryChange(f,()=>{x.n++});else toast(`That field is full: ${cap} ${k==='hens'?'hogs':'head'}.`);return}
     tryChange(f,()=>plantK(f,x,k));return}U.sel=U.sel.includes(i)?U.sel.filter(j=>j!==i):[...U.sel,i];render();return}
   if(t.dataset.rent){const p=+t.dataset.rent,k=!U.sel.length&&U.brush;if(!f.fields.some((x,i)=>plotOf(x,i)===p)&&tryChange(f,()=>{const x={own:false,use:null,n:0,ins:false,p};if(k)plantK(f,x,k);f.fields.push(x)})&&!k){U.sel=[...U.sel,f.fields.length-1];render()}return}
   if(t.dataset.use){const k=t.dataset.use;if(!U.sel.length){U.brush=U.brush===k?null:k;render();return}if(tryChange(f,()=>{for(const x of selF(f))plantK(f,x,k)})&&!isAni(k)){U.sel=[];render()}return}/* crops: done, so deselect; animals stay selected for the head-count stepper */
@@ -1210,6 +1208,8 @@ document.addEventListener('click',e=>{
     case 'clearBtn':tryChange(f,()=>{for(const x of selF(f))Object.assign(x,{use:null,n:0,ins:false})});break;
     case 'selNone':U.sel=[];render();break;
     case 'brushOff':U.brush=null;render();break;
+    case 'herdM':tryChange(f,()=>{for(const x of selF(f))if(x.use&&isAni(x.use)&&x.n>1)x.n--});break;
+    case 'herdP':tryChange(f,()=>{for(const x of selF(f))if(x.use&&isAni(x.use)&&x.n<herdCap(f,x))x.n++});break;
     case 'henM':tryChange(f,()=>{if(f.hens>0)f.hens--});break;
     case 'loanP':if((f.debt||0)+(f.borrow||0)+LOANSTEP<=MAXDEBT)tryChange(f,()=>{f.borrow=(f.borrow||0)+LOANSTEP});else toast(`The bank lends up to ${money(MAXDEBT)}.`);break;
     case 'loanM':if((f.debt||0)+(f.borrow||0)>=LOANSTEP){if(!tryChange(f,()=>{f.borrow=(f.borrow||0)-LOANSTEP}))0}else toast('You owe the bank less than that.');break;
